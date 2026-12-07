@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>G1505: Horology Bellows</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Full-viewport mechanical canvas -->
+    <canvas id="gameCanvas" aria-label="Horology Bellows Mechanical Puzzle Canvas"></canvas>
+
+    <!-- Gameplay HUD Overlay (non-blocking around canvas center) -->
+    <div id="hudOverlay" class="hud-overlay hidden" aria-live="polite">
+      <header class="hud-top">
+        <div class="hud-brand">
+          <span class="hud-badge" id="hudLevelBadge">LVL 1</span>
+          <div class="hud-title-group">
+            <h2 id="hudLevelName">First Ignition</h2>
+            <p id="hudObjective" class="hud-objective">Heat both hearths to target temperature</p>
+          </div>
+        </div>
+
+        <div class="hud-metrics">
+          <div class="metric-pill" title="Remaining Time">
+            <span class="metric-label">TIME</span>
+            <span class="metric-value" id="hudTimer">01:30</span>
+          </div>
+          <div class="metric-pill" title="Gear Synchronization Status">
+            <span class="metric-label">SYNC</span>
+            <span class="metric-value" id="hudSyncStatus">READY</span>
+          </div>
+          <div class="metric-pill stability-pill" title="Target Stability Progress">
+            <span class="metric-label">STABILITY</span>
+            <div class="stability-bar-wrap">
+              <div class="stability-bar-fill" id="hudStabilityFill"></div>
+            </div>
+            <span class="metric-value" id="hudStabilityText">0.0s / 5.0s</span>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button id="btnHint" class="icon-btn" title="Show Hint (H)" aria-label="Hint">?</button>
+          <button id="btnHudMute" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+          <button id="btnRestart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↻</button>
+          <button id="btnPause" class="icon-btn" title="Pause (Esc)" aria-label="Pause Game">⏸</button>
+        </div>
+      </header>
+
+      <!-- Bottom compact status strip: Hearths & Pressure summary -->
+      <footer class="hud-bottom">
+        <div id="hudHearthStrip" class="hud-strip-group"></div>
+        <div id="hudPressureStrip" class="hud-strip-group"></div>
+      </footer>
+
+      <!-- Hint / Tutorial Toast -->
+      <div id="hintBanner" class="hint-banner hidden">
+        <span class="hint-tag">WATCHMAKER NOTE</span>
+        <span id="hintText">Click an air bladder or press Space to compress air into the bellows.</span>
+        <button id="btnCloseHint" class="hint-close" aria-label="Dismiss hint">×</button>
+      </div>
+    </div>
+
+    <!-- MAIN MENU -->
+    <section id="screenMainMenu" class="modal-screen">
+      <div class="panel menu-panel">
+        <div class="game-id-tag">MECHANICAL PUZZLE • G1505</div>
+        <h1 class="game-title">HOROLOGY BELLOWS</h1>
+        <p class="game-subtitle">
+          Compress escapement-pallet bladders, route pressurized air, synchronize coupled gear rings, and sustain the watchmaker's hearths.
+        </p>
+
+        <div class="menu-buttons">
+          <button id="btnPlayGame" class="btn btn-primary btn-lg">Play Game</button>
+          <button id="btnLevelSelect" class="btn btn-secondary">Level Selection</button>
+          <button id="btnHowToPlay" class="btn btn-secondary">How to Play</button>
+          <button id="btnSoundSettings" class="btn btn-secondary">Sound Settings</button>
+        </div>
+
+        <div class="menu-footer-meta">
+          <span id="menuProgressSummary">Unlocked: 1 / 4 Chambers</span>
+          <span class="dot-sep">•</span>
+          <span>Space: Pump • Tab: Select • R: Restart</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVEL SELECTION -->
+    <section id="screenLevelSelect" class="modal-screen hidden">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <div>
+            <div class="game-id-tag">CHAMBER REGISTRY</div>
+            <h2>Select Watch Chamber</h2>
+          </div>
+          <button id="btnBackFromLevels" class="btn btn-ghost">Back</button>
+        </div>
+        <div id="levelCardsGrid" class="level-cards-grid"></div>
+      </div>
+    </section>
+
+    <!-- HOW TO PLAY -->
+    <section id="screenHowToPlay" class="modal-screen hidden">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <div>
+            <div class="game-id-tag">WATCHMAKER MANUAL</div>
+            <h2>How to Play</h2>
+          </div>
+          <button id="btnBackFromHelp" class="btn btn-ghost">Back</button>
+        </div>
+
+        <div class="manual-grid">
+          <div class="manual-card">
+            <h3>1. Air Bladders &amp; Bellows</h3>
+            <p>Click or tap an <strong>Air Bladder</strong> (or press <kbd>Space</kbd>) to compress it. Compressed air pulses through copper pipes to rock the <strong>Escapement-Pallet Bellows</strong> and stoke linked hearths.</p>
+          </div>
+          <div class="manual-card">
+            <h3>2. Coupled Gears</h3>
+            <p>Active bellows spin <strong>Gear Rings</strong>, transferring momentum to neighboring rings. In later chambers, downstream rings require upstream gears to spin in <strong>Sync</strong>.</p>
+          </div>
+          <div class="manual-card">
+            <h3>3. Hearth Temperatures</h3>
+            <p>Keep every hearth in the <strong>Yellow Target Zone</strong> until the stability gauge fills.
+              <span class="color-legend">
+                <span class="dot cold"></span>Cold
+                <span class="dot heat"></span>Heating
+                <span class="dot target"></span>Target
+                <span class="dot crit"></span>Critical
+              </span>
+            </p>
+          </div>
+          <div class="manual-card">
+            <h3>4. Coils &amp; Diverter Valves</h3>
+            <p>Watch for moving <strong>Slipping Mainspring Coils</strong>—red warnings signal an imminent pipe jam. Click <strong>Diverter Valves</strong> in Chambers 3–4 to route shared pressure.</p>
+          </div>
+        </div>
+
+        <div class="controls-bar">
+          <span><strong>Mouse / Touch:</strong> Tap bladders &amp; valves</span>
+          <span><strong>Space:</strong> Pump selected bladder</span>
+          <span><strong>Tab / Arrows:</strong> Switch bladder</span>
+          <span><strong>R:</strong> Restart</span>
+          <span><strong>Esc:</strong> Pause</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOUND SETTINGS -->
+    <section id="screenSoundSettings" class="modal-screen hidden">
+      <div class="panel">
+        <div class="panel-header">
+          <div>
+            <div class="game-id-tag">ACOUSTIC CALIBRATION</div>
+            <h2>Sound Settings</h2>
+          </div>
+          <button id="btnBackFromSound" class="btn btn-ghost">Back</button>
+        </div>
+
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Master Audio</span>
+            <input type="checkbox" id="chkSoundEnabled" checked />
+          </label>
+          <label class="setting-row">
+            <span>Sound Effects Volume</span>
+            <input type="range" id="rngSfxVolume" min="0" max="100" value="75" />
+          </label>
+          <label class="setting-row">
+            <span>Watchwork Ambience</span>
+            <input type="checkbox" id="chkAmbienceEnabled" checked />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAUSE MENU -->
+    <section id="screenPause" class="modal-screen hidden">
+      <div class="panel compact-panel">
+        <div class="game-id-tag">ESCAPEMENT HALTED</div>
+        <h2>Game Paused</h2>
+        <p id="pauseLevelInfo" class="panel-subtext">Chamber 1: First Ignition</p>
+        <div class="menu-buttons">
+          <button id="btnResume" class="btn btn-primary">Resume</button>
+          <button id="btnPauseRestart" class="btn btn-secondary">Restart Chamber</button>
+          <button id="btnPauseMainMenu" class="btn btn-ghost">Return to Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVEL COMPLETE -->
+    <section id="screenLevelComplete" class="modal-screen hidden">
+      <div class="panel compact-panel">
+        <div class="game-id-tag success-tag">SYNCHRONIZATION ACHIEVED</div>
+        <h2 id="completeTitle">Chamber Complete!</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Completion Time</span>
+            <span class="stat-val" id="completeTime">00:32</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Score</span>
+            <span class="stat-val" id="completeScore">1450</span>
+          </div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btnNextLevel" class="btn btn-primary">Next Level</button>
+          <button id="btnCompleteLevelSelect" class="btn btn-secondary">Level Selection</button>
+          <button id="btnCompleteReplay" class="btn btn-ghost">Replay Chamber</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME OVER -->
+    <section id="screenGameOver" class="modal-screen hidden">
+      <div class="panel compact-panel">
+        <div class="game-id-tag danger-tag">MECHANICAL FAILURE</div>
+        <h2>Engine Stalled</h2>
+        <p id="gameOverReason" class="failure-reason">Time expired before all hearths stabilized.</p>
+        <div class="menu-buttons">
+          <button id="btnRetryLevel" class="btn btn-primary">Retry Level</button>
+          <button id="btnGameOverMainMenu" class="btn btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL VICTORY -->
+    <section id="screenFinalVictory" class="modal-screen hidden">
+      <div class="panel victory-panel">
+        <div class="game-id-tag gold-tag">GRAND CHRONOMETER RESTORED</div>
+        <h1 class="victory-title">MASTER OF HOROLOGY</h1>
+        <p class="victory-quote">"You have successfully restored the Master Horology Engine!"</p>
+
+        <div id="victorySummaryList" class="victory-summary-list"></div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Total Campaign Score</span>
+            <span class="stat-val" id="victoryTotalScore">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Chambers Restored</span>
+            <span class="stat-val">4 / 4</span>
+          </div>
+        </div>
+
+        <div class="menu-buttons">
+          <button id="btnPlayAgain" class="btn btn-primary btn-lg">Play Again</button>
+          <button id="btnVictoryLevelSelect" class="btn btn-secondary">Level Selection</button>
+          <button id="btnVictoryMainMenu" class="btn btn-ghost">Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Modular Game Scripts (classic defer scripts for full file:// and HTTP compatibility) -->
+  <script defer src="js/GameState.js"></script>
+  <script defer src="js/Physics.js"></script>
+  <script defer src="js/AudioManager.js"></script>
+  <script defer src="js/components/Gear.js"></script>
+  <script defer src="js/components/AirBladder.js"></script>
+  <script defer src="js/components/Bellows.js"></script>
+  <script defer src="js/components/Hearth.js"></script>
+  <script defer src="js/components/Mainspring.js"></script>
+  <script defer src="js/levels/level1.js"></script>
+  <script defer src="js/levels/level2.js"></script>
+  <script defer src="js/levels/level3.js"></script>
+  <script defer src="js/levels/level4.js"></script>
+  <script defer src="js/LevelManager.js"></script>
+  <script defer src="js/Renderer.js"></script>
+  <script defer src="js/InputHandler.js"></script>
+  <script defer src="js/UIManager.js"></script>
+  <script defer src="js/GameEngine.js"></script>
+  <script defer src="js/Game.js"></script>
+  <script defer src="js/main.js"></script>
+</body>
+</html>
