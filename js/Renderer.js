@@ -1,0 +1,406 @@
+(function (global) {
+  'use strict';
+
+  const HB = (global.HB = global.HB || {});
+
+  const VIRTUAL_W = 1000;
+  const VIRTUAL_H = 620;
+
+  class Renderer {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.width = 0;
+      this.height = 0;
+      this.dpr = 1;
+      this.viewTransform = { scale: 1, offsetX: 0, offsetY: 0 };
+      this.bgGears = this.createBackgroundGears();
+      this.resize();
+    }
+
+    createBackgroundGears() {
+      return [
+        { x: 180, y: 140, r: 95, teeth: 18, speed: 0.16, dir: 1 },
+        { x: 820, y: 150, r: 105, teeth: 20, speed: 0.14, dir: -1 },
+        { x: 500, y: 310, r: 165, teeth: 28, speed: 0.08, dir: 1 },
+        { x: 210, y: 490, r: 85, teeth: 16, speed: 0.2, dir: -1 },
+        { x: 790, y: 485, r: 90, teeth: 16, speed: 0.18, dir: 1 },
+      ];
+    }
+
+    resize() {
+      const rect = this.canvas.getBoundingClientRect();
+      this.dpr = Math.min(global.devicePixelRatio || 1, 2);
+      this.width = Math.max(1, Math.floor(rect.width));
+      this.height = Math.max(1, Math.floor(rect.height));
+      this.canvas.width = Math.floor(this.width * this.dpr);
+      this.canvas.height = Math.floor(this.height * this.dpr);
+
+      // Leave gentle vertical margin for top/bottom HUD strips
+      const padTop = this.width < 720 ? 84 : 68;
+      const padBottom = this.width < 720 ? 56 : 52;
+      const availW = Math.max(200, this.width - 20);
+      const availH = Math.max(200, this.height - padTop - padBottom);
+      const scale = Math.min(availW / VIRTUAL_W, availH / VIRTUAL_H);
+
+      this.viewTransform = {
+        scale,
+        offsetX: (this.width - VIRTUAL_W * scale) * 0.5,
+        offsetY: padTop + (availH - VIRTUAL_H * scale) * 0.5,
+      };
+    }
+
+    screenToVirtual(clientX, clientY) {
+      const rect = this.canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      const { scale, offsetX, offsetY } = this.viewTransform;
+      return {
+        x: (sx - offsetX) / scale,
+        y: (sy - offsetY) / scale,
+      };
+    }
+
+    drawAmbientWatchwork(ctx, time, isMenu) {
+      ctx.save();
+      // Subtle radial watchplate vignette
+      const bgGrad = ctx.createRadialGradient(
+        this.width * 0.5,
+        this.height * 0.5,
+        40,
+        this.width * 0.5,
+        this.height * 0.5,
+        Math.max(this.width, this.height) * 0.72
+      );
+      bgGrad.addColorStop(0, '#23272e');
+      bgGrad.addColorStop(0.6, '#17191d');
+      bgGrad.addColorStop(1, '#0e1013');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      // Transform into virtual space for consistent pocket-watch framing
+      const { scale, offsetX, offsetY } = this.viewTransform;
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
+
+      // Decorative background skeleton gears
+      ctx.globalAlpha = isMenu ? 0.34 : 0.12;
+      for (const g of this.bgGears) {
+        this.drawSimpleGearSilhouette(ctx, g.x, g.y, g.r, g.teeth, time * g.speed * g.dir, '#a66a36');
+      }
+      ctx.globalAlpha = 1;
+
+      // Pocket watch bezel frame around the chamber
+      this.drawPocketWatchCase(ctx);
+      ctx.restore();
+    }
+
+    drawPocketWatchCase(ctx) {
+      ctx.save();
+      // Outer dark bronze frame plate
+      ctx.beginPath();
+      ctx.roundRect(24, 18, VIRTUAL_W - 48, VIRTUAL_H - 36, 48);
+      ctx.fillStyle = 'rgba(25, 28, 34, 0.86)';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#a66a36';
+      ctx.stroke();
+
+      // Inner brass filigree trim
+      ctx.beginPath();
+      ctx.roundRect(34, 28, VIRTUAL_W - 68, VIRTUAL_H - 56, 40);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(229, 184, 76, 0.45)';
+      ctx.stroke();
+
+      // Corner brass rivets
+      const corners = [
+        [52, 46],
+        [VIRTUAL_W - 52, 46],
+        [52, VIRTUAL_H - 46],
+        [VIRTUAL_W - 52, VIRTUAL_H - 46],
+      ];
+      for (const [cx, cy] of corners) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#e5b84c';
+        ctx.fill();
+        ctx.strokeStyle = '#4e3514';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      // Subtle engraved dial ring in center
+      ctx.beginPath();
+      ctx.arc(500, 310, 235, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(229, 184, 76, 0.08)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawSimpleGearSilhouette(ctx, x, y, r, teeth, angle, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      const step = (Math.PI * 2) / teeth;
+      ctx.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a0 = i * step;
+        ctx.lineTo(Math.cos(a0) * (r - 6), Math.sin(a0) * (r - 6));
+        ctx.lineTo(Math.cos(a0 + step * 0.25) * (r + 6), Math.sin(a0 + step * 0.25) * (r + 6));
+        ctx.lineTo(Math.cos(a0 + step * 0.65) * (r + 6), Math.sin(a0 + step * 0.65) * (r + 6));
+        ctx.lineTo(Math.cos(a0 + step * 0.85) * (r - 6), Math.sin(a0 + step * 0.85) * (r - 6));
+      }
+      ctx.closePath();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    render(engineState) {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+
+      const { isMenu, time, level, pulses, particles, pipeStatusMap, victoryCelebration } = engineState;
+      this.drawAmbientWatchwork(ctx, time, isMenu);
+
+      if (!level || isMenu) {
+        ctx.restore();
+        return;
+      }
+
+      const { scale, offsetX, offsetY } = this.viewTransform;
+      ctx.translate(offsetX, offsetY);
+      ctx.scale(scale, scale);
+
+      // 1. Mainspring tracks (underneath pipes)
+      for (const coil of level.mainsprings) {
+        coil.drawTrack(ctx);
+      }
+
+      // 2. Mechanical heat conduits (bellows -> hearths) & gear sync links
+      this.drawHearthConduits(ctx, level);
+      this.drawGearSyncLinks(ctx, level, time);
+
+      // 3. Air pressure pipes (bladders -> bellows)
+      this.drawAirPipes(ctx, level, pipeStatusMap, pulses);
+
+      // 4. Diverter valves (Levels 3 & 4)
+      for (const valve of level.valves) {
+        this.drawValve(ctx, valve);
+      }
+
+      // 5. Gears
+      for (const gear of level.gears) {
+        gear.draw(ctx, time);
+      }
+
+      // 6. Hearths
+      for (const hearth of level.hearths) {
+        hearth.draw(ctx);
+      }
+
+      // 7. Bellows
+      for (const bel of level.bellows) {
+        bel.draw(ctx, level.gearsById);
+      }
+
+      // 8. Air Bladders
+      for (const bladder of level.bladders) {
+        bladder.draw(ctx);
+      }
+
+      // 9. Moving Slipping Mainspring Coils
+      for (const coil of level.mainsprings) {
+        coil.draw(ctx, time);
+      }
+
+      // 10. Sparks & steam particles
+      this.drawParticles(ctx, particles);
+
+      // 11. Level 1 interactive tutorial prompt
+      if (level.config.id === 1 && engineState.levelElapsed < 14) {
+        this.drawLevel1Guide(ctx, time);
+      }
+
+      // 12. Victory harmonic golden wave overlay
+      if (victoryCelebration > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(500, 310, (1 - victoryCelebration) * 520 + 60, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(229, 184, 76, ${victoryCelebration * 0.85})`;
+        ctx.lineWidth = 8;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    drawHearthConduits(ctx, level) {
+      ctx.save();
+      for (const bel of level.bellows) {
+        const targets = [bel.hearthId, ...(bel.extraHearthIds || [])];
+        for (const hid of targets) {
+          const h = level.hearthsById[hid];
+          if (!h) continue;
+          ctx.beginPath();
+          ctx.moveTo(bel.x, bel.y);
+          ctx.lineTo(h.x, h.y);
+          ctx.strokeStyle = bel.pumpAnim > 0.1 ? 'rgba(255, 116, 23, 0.78)' : 'rgba(166, 106, 54, 0.45)';
+          ctx.lineWidth = bel.pumpAnim > 0.1 ? 7 : 5;
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    drawGearSyncLinks(ctx, level, time) {
+      ctx.save();
+      for (const bel of level.bellows) {
+        if (!bel.requiresSyncGearId) continue;
+        const reqGear = level.gearsById[bel.requiresSyncGearId];
+        if (!reqGear) continue;
+        const ok = bel.canActivate(level.gearsById);
+        ctx.beginPath();
+        ctx.moveTo(reqGear.x, reqGear.y);
+        ctx.lineTo(bel.x, bel.y);
+        ctx.setLineDash([6, 5]);
+        ctx.lineDashOffset = -time * 24;
+        ctx.strokeStyle = ok ? 'rgba(229, 184, 76, 0.65)' : 'rgba(233, 75, 75, 0.65)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+
+    drawAirPipes(ctx, level, pipeStatusMap, pulses) {
+      ctx.save();
+      for (const pipe of level.pipes) {
+        if (!pipe.points || pipe.points.length < 2) continue;
+        const isActiveBranch =
+          !pipe.valveId || level.valvesById[pipe.valveId].activeBranch === pipe.branch;
+        const status = pipeStatusMap[pipe.id] || { blocking: false, warning: false };
+
+        ctx.beginPath();
+        ctx.moveTo(pipe.points[0].x, pipe.points[0].y);
+        for (let i = 1; i < pipe.points.length; i++) {
+          ctx.lineTo(pipe.points[i].x, pipe.points[i].y);
+        }
+
+        // Outer copper pipe casing
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = isActiveBranch ? 12 : 8;
+        ctx.strokeStyle = status.blocking
+          ? '#6f2323'
+          : status.warning
+          ? '#8c5319'
+          : isActiveBranch
+          ? '#5e3c24'
+          : '#2b2f36';
+        ctx.stroke();
+
+        // Inner pressurized core
+        ctx.lineWidth = isActiveBranch ? 5 : 2.5;
+        ctx.strokeStyle = status.blocking
+          ? '#e94b4b'
+          : status.warning
+          ? '#f59e0b'
+          : isActiveBranch
+          ? '#55c8ed'
+          : 'rgba(85, 200, 237, 0.2)';
+        ctx.stroke();
+      }
+
+      // Flowing cyan pressure pulses
+      for (const pulse of pulses) {
+        const pipe = level.pipesById[pulse.pipeId];
+        if (!pipe) continue;
+        const pt = HB.Physics.pointAlongPolyline(pipe.points, pulse.progress);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+        ctx.fillStyle = pulse.blocked ? '#e94b4b' : '#8ce6ff';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 12, 0, Math.PI * 2);
+        ctx.fillStyle = pulse.blocked ? 'rgba(233, 75, 75, 0.35)' : 'rgba(85, 200, 237, 0.35)';
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    drawValve(ctx, valve) {
+      ctx.save();
+      ctx.translate(valve.x, valve.y);
+
+      // Diamond brass switch housing
+      ctx.beginPath();
+      ctx.moveTo(0, -22);
+      ctx.lineTo(22, 0);
+      ctx.lineTo(0, 22);
+      ctx.lineTo(-22, 0);
+      ctx.closePath();
+      ctx.fillStyle = valve.hovered ? '#474d58' : '#2c313a';
+      ctx.fill();
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = '#e5b84c';
+      ctx.stroke();
+
+      // Switch indicator needle
+      ctx.beginPath();
+      ctx.arc(0, 0, 8, 0, Math.PI * 2);
+      ctx.fillStyle = valve.activeBranch === 0 ? '#55c8ed' : '#ff7417';
+      ctx.fill();
+
+      ctx.font = '700 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e5b84c';
+      ctx.fillText(valve.label, 0, -28);
+      ctx.fillStyle = '#f3efe6';
+      ctx.fillText(`→ ${valve.branches[valve.activeBranch]}`, 0, 36);
+
+      ctx.restore();
+    }
+
+    drawParticles(ctx, particles) {
+      ctx.save();
+      for (const p of particles) {
+        ctx.globalAlpha = HB.Physics.clamp(p.life / p.maxLife, 0, 1);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    drawLevel1Guide(ctx, time) {
+      const bob = Math.sin(time * 4) * 4;
+      ctx.save();
+      ctx.fillStyle = 'rgba(23, 25, 29, 0.84)';
+      ctx.strokeStyle = 'rgba(229, 184, 76, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(305, 58, 390, 44, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '700 13px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e5b84c';
+      ctx.fillText('Click West [1] & East [2] Air Bladders to heat both Hearths!', 500, 85 + bob * 0.25);
+      ctx.restore();
+    }
+  }
+
+  HB.Renderer = Renderer;
+})(window);
