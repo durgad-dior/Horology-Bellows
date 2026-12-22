@@ -63,7 +63,7 @@
 
     drawAmbientWatchwork(ctx, time, isMenu) {
       ctx.save();
-      // Subtle radial watchplate vignette
+      // Abandoned industrial chamber vignette
       const bgGrad = ctx.createRadialGradient(
         this.width * 0.5,
         this.height * 0.5,
@@ -72,45 +72,197 @@
         this.height * 0.5,
         Math.max(this.width, this.height) * 0.72
       );
-      bgGrad.addColorStop(0, '#23272e');
-      bgGrad.addColorStop(0.6, '#17191d');
-      bgGrad.addColorStop(1, '#0e1013');
+      bgGrad.addColorStop(0, '#283039');
+      bgGrad.addColorStop(0.52, '#1b2025');
+      bgGrad.addColorStop(1, '#0b0d10');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, this.width, this.height);
 
-      // Transform into virtual space for consistent pocket-watch framing
+      // Transform into virtual space for consistent chamber framing
       const { scale, offsetX, offsetY } = this.viewTransform;
       ctx.translate(offsetX, offsetY);
       ctx.scale(scale, scale);
 
-      // Decorative background skeleton gears
-      ctx.globalAlpha = isMenu ? 0.34 : 0.12;
-      for (const g of this.bgGears) {
-        this.drawSimpleGearSilhouette(ctx, g.x, g.y, g.r, g.teeth, time * g.speed * g.dir, '#a66a36');
+      this.drawRuinedChamber(ctx, time, isMenu);
+
+      // Pocket watch bezel frame remains as the gameplay field boundary
+      this.drawPocketWatchCase(ctx);
+      ctx.restore();
+    }
+
+    drawRuinedChamber(ctx, time, isMenu) {
+      ctx.save();
+
+      // Desaturated masonry blocks and ageing plaster
+      ctx.fillStyle = 'rgba(16, 19, 22, 0.82)';
+      ctx.fillRect(24, 18, VIRTUAL_W - 48, VIRTUAL_H - 36);
+
+      ctx.globalAlpha = 0.16;
+      ctx.strokeStyle = '#73808a';
+      ctx.lineWidth = 1;
+      for (let y = 40; y < VIRTUAL_H; y += 54) {
+        ctx.beginPath();
+        ctx.moveTo(24, y);
+        ctx.lineTo(VIRTUAL_W - 24, y);
+        ctx.stroke();
+        for (let x = ((y / 54) % 2) * 62 + 42; x < VIRTUAL_W; x += 124) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x, y + 54);
+          ctx.stroke();
+        }
       }
       ctx.globalAlpha = 1;
 
-      // Pocket watch bezel frame around the chamber
-      this.drawPocketWatchCase(ctx);
+      // Tall boarded-over windows at each side
+      this.drawHauntedWindow(ctx, 82, 105, 116, 210, time);
+      this.drawHauntedWindow(ctx, VIRTUAL_W - 198, 105, 116, 210, time);
+
+      // Crumbling arch and fractured wall edges
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(500, 318, 280, Math.PI, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(105, 116, 124, 0.16)';
+      ctx.lineWidth = 18;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(25, 28, 31, 0.88)';
+      ctx.lineWidth = 9;
+      ctx.stroke();
+      ctx.restore();
+
+      // Exposed dormant machinery silhouettes
+      ctx.globalAlpha = isMenu ? 0.22 : 0.12;
+      for (const g of this.bgGears) {
+        this.drawSimpleGearSilhouette(ctx, g.x, g.y, g.r, g.teeth, time * g.speed * g.dir, '#6b7180');
+      }
+      ctx.globalAlpha = 1;
+
+      // Hanging chains, rust marks, and abandoned pipework
+      this.drawDecayMarks(ctx);
+
+      // Thin ground fog and drifting dust
+      const fogDrift = Math.sin(time * 0.18) * 28;
+      const fog = ctx.createLinearGradient(0, 470, 0, 590);
+      fog.addColorStop(0, 'rgba(112, 128, 137, 0)');
+      fog.addColorStop(0.55, 'rgba(112, 128, 137, 0.055)');
+      fog.addColorStop(1, 'rgba(112, 128, 137, 0.12)');
+      ctx.fillStyle = fog;
+      ctx.beginPath();
+      ctx.moveTo(70 + fogDrift, 520);
+      ctx.bezierCurveTo(260, 480, 410, 560, 580, 510);
+      ctx.bezierCurveTo(730, 470, 860, 548, 930 - fogDrift, 520);
+      ctx.lineTo(930, 590);
+      ctx.lineTo(70, 590);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(151, 160, 164, 0.16)';
+      for (let i = 0; i < 28; i++) {
+        const seed = i * 91.73;
+        const x = (seed + time * (3 + (i % 4))) % VIRTUAL_W;
+        const y = 70 + ((seed * 1.7 + time * (5 + (i % 3))) % 470);
+        ctx.beginPath();
+        ctx.arc(x, y, i % 5 === 0 ? 1.2 : 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    drawHauntedWindow(ctx, x, y, w, h, time) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 11, 14, 0.94)';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = 'rgba(96, 107, 114, 0.38)';
+      ctx.lineWidth = 7;
+      ctx.strokeRect(x, y, w, h);
+
+      ctx.strokeStyle = 'rgba(111, 122, 128, 0.34)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.5, y);
+      ctx.lineTo(x + w * 0.5, y + h);
+      ctx.moveTo(x, y + h * 0.52);
+      ctx.lineTo(x + w, y + h * 0.52);
+      ctx.stroke();
+
+      const moonGlow = ctx.createRadialGradient(x + w * 0.5, y + h * 0.42, 8, x + w * 0.5, y + h * 0.42, w * 0.72);
+      moonGlow.addColorStop(0, `rgba(129, 150, 160, ${0.12 + Math.sin(time * 0.7) * 0.015})`);
+      moonGlow.addColorStop(1, 'rgba(129, 150, 160, 0)');
+      ctx.fillStyle = moonGlow;
+      ctx.fillRect(x, y, w, h);
+
+      ctx.strokeStyle = 'rgba(43, 38, 32, 0.9)';
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(x - 4, y + h * 0.22);
+      ctx.lineTo(x + w + 4, y + h * 0.15);
+      ctx.moveTo(x - 4, y + h * 0.76);
+      ctx.lineTo(x + w + 4, y + h * 0.68);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawDecayMarks(ctx) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(88, 76, 62, 0.24)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(42, 38);
+      ctx.lineTo(42, 238);
+      ctx.moveTo(VIRTUAL_W - 42, 38);
+      ctx.lineTo(VIRTUAL_W - 42, 238);
+      ctx.stroke();
+
+      ctx.lineWidth = 1.5;
+      for (const cx of [42, VIRTUAL_W - 42]) {
+        for (let cy = 70; cy < 220; cy += 38) {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      ctx.strokeStyle = 'rgba(94, 104, 110, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(24, 354);
+      ctx.bezierCurveTo(130, 330, 150, 380, 270, 350);
+      ctx.moveTo(VIRTUAL_W - 24, 354);
+      ctx.bezierCurveTo(870, 330, 850, 380, 730, 350);
+      ctx.stroke();
+
+      // Subtle cracks
+      ctx.strokeStyle = 'rgba(5, 7, 9, 0.58)';
+      ctx.lineWidth = 1.2;
+      const cracks = [
+        [118, 340, [[118, 340], [126, 360], [119, 379], [132, 397]]],
+        [882, 340, [[882, 340], [874, 360], [881, 379], [868, 397]]],
+      ];
+      for (const [, , points] of cracks) {
+        ctx.beginPath();
+        ctx.moveTo(points[0][0], points[0][1]);
+        for (let i = 1; i < points.length; i++) ctx.lineTo(points[i][0], points[i][1]);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
     drawPocketWatchCase(ctx) {
       ctx.save();
-      // Outer dark bronze frame plate
+      // Outer dark metal frame plate
       ctx.beginPath();
       ctx.roundRect(24, 18, VIRTUAL_W - 48, VIRTUAL_H - 36, 48);
-      ctx.fillStyle = 'rgba(25, 28, 34, 0.86)';
+      ctx.fillStyle = 'rgba(18, 21, 25, 0.82)';
       ctx.fill();
       ctx.lineWidth = 5;
-      ctx.strokeStyle = '#a66a36';
+      ctx.strokeStyle = '#53616b';
       ctx.stroke();
 
-      // Inner brass filigree trim
+      // Inner desaturated steel trim
       ctx.beginPath();
       ctx.roundRect(34, 28, VIRTUAL_W - 68, VIRTUAL_H - 56, 40);
       ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(229, 184, 76, 0.45)';
+      ctx.strokeStyle = 'rgba(139, 151, 158, 0.28)';
       ctx.stroke();
 
       // Corner brass rivets
