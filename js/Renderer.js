@@ -117,6 +117,21 @@
       ctx.fillStyle = warmEdge;
       ctx.fillRect(0, 0, this.width, this.height);
 
+      const vignette = ctx.createRadialGradient(
+        this.width * 0.5,
+        this.height * 0.5,
+        Math.min(this.width, this.height) * 0.18,
+        this.width * 0.5,
+        this.height * 0.5,
+        Math.max(this.width, this.height) * 0.72
+      );
+      vignette.addColorStop(0, 'rgba(4, 6, 8, 0)');
+      vignette.addColorStop(0.55, 'rgba(4, 6, 8, 0.008)');
+      vignette.addColorStop(0.8, 'rgba(4, 6, 8, 0.045)');
+      vignette.addColorStop(1, 'rgba(4, 6, 8, 0.12)');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, this.width, this.height);
+
       ctx.restore();
     }
 
