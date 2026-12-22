@@ -91,6 +91,66 @@
       ctx.restore();
     }
 
+    drawAnimatedFog(ctx, time) {
+      ctx.save();
+
+      // Keep atmospheric drift mostly outside the central play chamber.
+      ctx.beginPath();
+      ctx.rect(24, 18, VIRTUAL_W - 48, VIRTUAL_H - 36);
+      ctx.clip();
+
+      const fogLayers = [
+        { y: 116, amp: 18, speed: 0.035, alpha: 0.018, scale: 1.04 },
+        { y: 168, amp: 26, speed: 0.026, alpha: 0.022, scale: 0.92 },
+        { y: 216, amp: 20, speed: 0.041, alpha: 0.016, scale: 1.12 },
+        { y: 288, amp: 30, speed: 0.021, alpha: 0.020, scale: 1.18 },
+        { y: 374, amp: 24, speed: 0.032, alpha: 0.032, scale: 1.08 },
+        { y: 452, amp: 34, speed: 0.018, alpha: 0.040, scale: 1.25 },
+      ];
+
+      for (let i = 0; i < fogLayers.length; i++) {
+        const layer = fogLayers[i];
+        const drift = Math.sin(time * layer.speed + i * 1.27) * layer.amp;
+        const reverseDrift = Math.cos(time * layer.speed * 0.67 + i * 0.83) * layer.amp * 0.55;
+        const centerX = 500 + drift;
+        const radiusX = 300 * layer.scale;
+        const radiusY = 34 + i * 3;
+
+        const fog = ctx.createRadialGradient(
+          centerX + reverseDrift,
+          layer.y,
+          12,
+          centerX + reverseDrift,
+          layer.y,
+          radiusX
+        );
+        fog.addColorStop(0, `rgba(137, 151, 158, ${layer.alpha * 1.45})`);
+        fog.addColorStop(0.38, `rgba(121, 137, 145, ${layer.alpha})`);
+        fog.addColorStop(0.72, `rgba(96, 112, 120, ${layer.alpha * 0.48})`);
+        fog.addColorStop(1, 'rgba(96, 112, 120, 0)');
+
+        ctx.save();
+        ctx.translate(centerX + reverseDrift, layer.y);
+        ctx.scale(radiusX / radiusY, 1);
+        ctx.translate(-(centerX + reverseDrift), -layer.y);
+        ctx.fillStyle = fog;
+        ctx.beginPath();
+        ctx.ellipse(
+          centerX + reverseDrift,
+          layer.y,
+          radiusY,
+          radiusY * 0.72,
+          0,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
     drawRuinedChamber(ctx, time, isMenu) {
       ctx.save();
 
@@ -143,6 +203,8 @@
 
       // Hanging chains, rust marks, and abandoned pipework
       this.drawDecayMarks(ctx);
+
+      this.drawAnimatedFog(ctx, time);
 
       // Thin ground fog and drifting dust
       const fogDrift = Math.sin(time * 0.18) * 28;
