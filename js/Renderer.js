@@ -224,13 +224,14 @@
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = 'rgba(151, 160, 164, 0.16)';
-      for (let i = 0; i < 28; i++) {
+      ctx.fillStyle = 'rgba(151, 160, 164, 0.20)';
+      for (let i = 0; i < 14; i++) {
         const seed = i * 91.73;
-        const x = (seed + time * (3 + (i % 4))) % VIRTUAL_W;
-        const y = 70 + ((seed * 1.7 + time * (5 + (i % 3))) % 470);
+        const drift = time * (0.8 + (i % 4) * 0.4) + Math.sin(time * 0.12 + i) * 5;
+        const x = (seed + drift + VIRTUAL_W) % VIRTUAL_W;
+        const y = 70 + ((seed * 1.7 + time * (1.4 + (i % 3) * 0.5)) % 440);
         ctx.beginPath();
-        ctx.arc(x, y, i % 5 === 0 ? 1.2 : 0.65, 0, Math.PI * 2);
+        ctx.arc(x, y, i % 4 === 0 ? 0.95 : 0.55, 0, Math.PI * 2);
         ctx.fill();
       }
 
