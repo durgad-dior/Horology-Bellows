@@ -72,9 +72,10 @@
         this.height * 0.5,
         Math.max(this.width, this.height) * 0.72
       );
-      bgGrad.addColorStop(0, '#283039');
-      bgGrad.addColorStop(0.52, '#1b2025');
-      bgGrad.addColorStop(1, '#0b0d10');
+      bgGrad.addColorStop(0, '#26313a');
+      bgGrad.addColorStop(0.48, '#171d22');
+      bgGrad.addColorStop(0.82, '#10151a');
+      bgGrad.addColorStop(1, '#080a0d');
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, this.width, this.height);
 
@@ -171,8 +172,62 @@
 
     drawHauntedWindow(ctx, x, y, w, h, time) {
       ctx.save();
-      ctx.fillStyle = 'rgba(8, 11, 14, 0.94)';
+
+      // Deep midnight sky, naturally graded from blue-grey zenith to near-black horizon.
+      const sky = ctx.createLinearGradient(x, y, x, y + h);
+      sky.addColorStop(0, '#101923');
+      sky.addColorStop(0.45, '#1b2730');
+      sky.addColorStop(0.78, '#26333b');
+      sky.addColorStop(1, '#11171c');
+      ctx.fillStyle = sky;
       ctx.fillRect(x, y, w, h);
+
+      // A restrained moon glow with no saturated or bright highlight.
+      const moonX = x + w * (x < 500 ? 0.68 : 0.32);
+      const moonY = y + h * 0.24;
+      const moonGlow = ctx.createRadialGradient(moonX, moonY, 2, moonX, moonY, w * 0.38);
+      moonGlow.addColorStop(0, 'rgba(178, 188, 188, 0.26)');
+      moonGlow.addColorStop(0.18, 'rgba(155, 170, 174, 0.12)');
+      moonGlow.addColorStop(1, 'rgba(126, 145, 154, 0)');
+      ctx.fillStyle = moonGlow;
+      ctx.fillRect(x, y, w, h);
+
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, w * 0.075, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(183, 191, 190, 0.16)';
+      ctx.fill();
+
+      // Broad, overlapping storm-cloud bands move very slowly behind the panes.
+      const cloudShift = Math.sin(time * 0.035) * w * 0.08;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+
+      ctx.fillStyle = 'rgba(47, 58, 66, 0.58)';
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.2 + cloudShift, y + h * 0.42);
+      ctx.bezierCurveTo(x + w * 0.05 + cloudShift, y + h * 0.31, x + w * 0.16 + cloudShift, y + h * 0.38, x + w * 0.31 + cloudShift, y + h * 0.32);
+      ctx.bezierCurveTo(x + w * 0.46 + cloudShift, y + h * 0.24, x + w * 0.62 + cloudShift, y + h * 0.35, x + w * 0.72 + cloudShift, y + h * 0.32);
+      ctx.bezierCurveTo(x + w * 0.92 + cloudShift, y + h * 0.27, x + w * 1.12 + cloudShift, y + h * 0.38, x + w * 1.2 + cloudShift, y + h * 0.43);
+      ctx.lineTo(x + w * 1.2 + cloudShift, y + h * 0.58);
+      ctx.bezierCurveTo(x + w * 0.85 + cloudShift, y + h * 0.52, x + w * 0.55 + cloudShift, y + h * 0.61, x + w * 0.22 + cloudShift, y + h * 0.55);
+      ctx.bezierCurveTo(x + w * 0.02 + cloudShift, y + h * 0.52, x - w * 0.12 + cloudShift, y + h * 0.57, x - w * 0.2 + cloudShift, y + h * 0.42);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(67, 78, 85, 0.30)';
+      ctx.beginPath();
+      ctx.moveTo(x - w * 0.15 - cloudShift * 0.5, y + h * 0.70);
+      ctx.bezierCurveTo(x + w * 0.12 - cloudShift * 0.5, y + h * 0.61, x + w * 0.27 - cloudShift * 0.5, y + h * 0.69, x + w * 0.42 - cloudShift * 0.5, y + h * 0.63);
+      ctx.bezierCurveTo(x + w * 0.58 - cloudShift * 0.5, y + h * 0.58, x + w * 0.79 - cloudShift * 0.5, y + h * 0.68, x + w * 1.12 - cloudShift * 0.5, y + h * 0.62);
+      ctx.lineTo(x + w * 1.12 - cloudShift * 0.5, y + h * 0.82);
+      ctx.bezierCurveTo(x + w * 0.72 - cloudShift * 0.5, y + h * 0.78, x + w * 0.35 - cloudShift * 0.5, y + h * 0.86, x - w * 0.15 - cloudShift * 0.5, y + h * 0.78);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+
       ctx.strokeStyle = 'rgba(96, 107, 114, 0.38)';
       ctx.lineWidth = 7;
       ctx.strokeRect(x, y, w, h);
@@ -185,12 +240,6 @@
       ctx.moveTo(x, y + h * 0.52);
       ctx.lineTo(x + w, y + h * 0.52);
       ctx.stroke();
-
-      const moonGlow = ctx.createRadialGradient(x + w * 0.5, y + h * 0.42, 8, x + w * 0.5, y + h * 0.42, w * 0.72);
-      moonGlow.addColorStop(0, `rgba(129, 150, 160, ${0.12 + Math.sin(time * 0.7) * 0.015})`);
-      moonGlow.addColorStop(1, 'rgba(129, 150, 160, 0)');
-      ctx.fillStyle = moonGlow;
-      ctx.fillRect(x, y, w, h);
 
       ctx.strokeStyle = 'rgba(43, 38, 32, 0.9)';
       ctx.lineWidth = 8;
