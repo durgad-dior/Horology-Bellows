@@ -89,6 +89,35 @@
       // Pocket watch bezel frame remains as the gameplay field boundary
       this.drawPocketWatchCase(ctx, time);
       ctx.restore();
+
+      this.drawCinematicBackgroundGrade(ctx);
+    }
+
+    drawCinematicBackgroundGrade(ctx) {
+      ctx.save();
+
+      const coolGrade = ctx.createLinearGradient(0, 0, 0, this.height);
+      coolGrade.addColorStop(0, 'rgba(24, 34, 43, 0.075)');
+      coolGrade.addColorStop(0.52, 'rgba(19, 27, 34, 0.095)');
+      coolGrade.addColorStop(1, 'rgba(10, 14, 18, 0.12)');
+      ctx.fillStyle = coolGrade;
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      const warmEdge = ctx.createRadialGradient(
+        this.width * 0.5,
+        this.height * 0.82,
+        0,
+        this.width * 0.5,
+        this.height * 0.82,
+        this.width * 0.56
+      );
+      warmEdge.addColorStop(0, 'rgba(119, 82, 52, 0.022)');
+      warmEdge.addColorStop(0.55, 'rgba(93, 65, 45, 0.012)');
+      warmEdge.addColorStop(1, 'rgba(66, 48, 37, 0)');
+      ctx.fillStyle = warmEdge;
+      ctx.fillRect(0, 0, this.width, this.height);
+
+      ctx.restore();
     }
 
     drawAnimatedFog(ctx, time) {
