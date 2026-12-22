@@ -812,6 +812,7 @@
 
       this.drawWeatheredGround(ctx);
       this.drawForegroundSilhouettes(ctx);
+      this.drawAbandonedSetDressing(ctx);
 
       ctx.lineWidth = 5;
       ctx.strokeStyle = '#53616b';
@@ -1027,6 +1028,138 @@
         ctx.ellipse(x, y, w * 0.5, h * 0.5, -0.12, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      ctx.restore();
+    }
+
+    drawAbandonedSetDressing(ctx) {
+      ctx.save();
+
+      // Fragments of old masonry remain at the outer edges of the chamber.
+      ctx.fillStyle = 'rgba(7, 10, 12, 0.30)';
+      ctx.beginPath();
+      ctx.moveTo(30, 252);
+      ctx.lineTo(58, 244);
+      ctx.lineTo(63, 326);
+      ctx.lineTo(54, 343);
+      ctx.lineTo(66, 371);
+      ctx.lineTo(58, 454);
+      ctx.lineTo(31, 448);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(970, 252);
+      ctx.lineTo(942, 244);
+      ctx.lineTo(937, 326);
+      ctx.lineTo(946, 343);
+      ctx.lineTo(934, 371);
+      ctx.lineTo(942, 454);
+      ctx.lineTo(969, 448);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(104, 111, 111, 0.10)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(34, 294);
+      ctx.lineTo(54, 288);
+      ctx.lineTo(49, 312);
+      ctx.moveTo(43, 382);
+      ctx.lineTo(60, 390);
+      ctx.lineTo(51, 409);
+      ctx.moveTo(966, 294);
+      ctx.lineTo(946, 288);
+      ctx.lineTo(951, 312);
+      ctx.moveTo(957, 382);
+      ctx.lineTo(940, 390);
+      ctx.lineTo(949, 409);
+      ctx.stroke();
+
+      // Collapsed fence fragments sit only in the far side margins.
+      ctx.save();
+      ctx.strokeStyle = 'rgba(27, 24, 21, 0.62)';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'square';
+      ctx.beginPath();
+      ctx.moveTo(42, 460);
+      ctx.lineTo(46, 514);
+      ctx.moveTo(82, 451);
+      ctx.lineTo(76, 514);
+      ctx.moveTo(124, 463);
+      ctx.lineTo(128, 516);
+      ctx.moveTo(874, 464);
+      ctx.lineTo(870, 516);
+      ctx.moveTo(916, 451);
+      ctx.lineTo(922, 514);
+      ctx.moveTo(958, 461);
+      ctx.lineTo(954, 516);
+      ctx.stroke();
+
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(36, 477);
+      ctx.lineTo(62, 468);
+      ctx.lineTo(90, 472);
+      ctx.lineTo(111, 466);
+      ctx.moveTo(72, 496);
+      ctx.lineTo(103, 489);
+      ctx.lineTo(135, 494);
+      ctx.moveTo(866, 477);
+      ctx.lineTo(892, 468);
+      ctx.lineTo(920, 472);
+      ctx.lineTo(941, 466);
+      ctx.moveTo(865, 494);
+      ctx.lineTo(897, 489);
+      ctx.lineTo(928, 496);
+      ctx.stroke();
+
+      // Snapped timber ends and subtle grain marks.
+      ctx.strokeStyle = 'rgba(111, 88, 65, 0.18)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(45, 468);
+      ctx.lineTo(51, 470);
+      ctx.moveTo(79, 477);
+      ctx.lineTo(72, 480);
+      ctx.moveTo(123, 487);
+      ctx.lineTo(130, 490);
+      ctx.moveTo(875, 486);
+      ctx.lineTo(868, 489);
+      ctx.moveTo(918, 477);
+      ctx.lineTo(925, 480);
+      ctx.moveTo(957, 468);
+      ctx.lineTo(950, 471);
+      ctx.stroke();
+      ctx.restore();
+
+      // A broken crate and a tipped, unlit lantern-like piece of debris.
+      ctx.fillStyle = 'rgba(11, 12, 12, 0.46)';
+      ctx.beginPath();
+      ctx.moveTo(101, 538);
+      ctx.lineTo(128, 533);
+      ctx.lineTo(136, 552);
+      ctx.lineTo(111, 560);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(869, 548);
+      ctx.lineTo(882, 534);
+      ctx.lineTo(895, 548);
+      ctx.lineTo(885, 558);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(94, 78, 62, 0.18)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(105, 538);
+      ctx.lineTo(117, 550);
+      ctx.moveTo(128, 533);
+      ctx.lineTo(111, 560);
+      ctx.moveTo(873, 544);
+      ctx.lineTo(889, 550);
+      ctx.stroke();
 
       ctx.restore();
     }
