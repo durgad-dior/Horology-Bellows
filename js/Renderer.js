@@ -87,7 +87,7 @@
       this.drawRuinedChamber(ctx, time, isMenu);
 
       // Pocket watch bezel frame remains as the gameplay field boundary
-      this.drawPocketWatchCase(ctx);
+      this.drawPocketWatchCase(ctx, time);
       ctx.restore();
     }
 
@@ -803,7 +803,7 @@
       ctx.restore();
     }
 
-    drawPocketWatchCase(ctx) {
+    drawPocketWatchCase(ctx, time) {
       ctx.save();
       // Outer dark metal frame plate
       ctx.beginPath();
@@ -814,6 +814,7 @@
       this.drawWeatheredGround(ctx);
       this.drawForegroundSilhouettes(ctx);
       this.drawAbandonedSetDressing(ctx);
+      this.drawDistantRain(ctx, time);
 
       ctx.lineWidth = 5;
       ctx.strokeStyle = '#53616b';
@@ -1161,6 +1162,30 @@
       ctx.moveTo(873, 544);
       ctx.lineTo(889, 550);
       ctx.stroke();
+
+      ctx.restore();
+    }
+
+    drawDistantRain(ctx, time) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(30, 24, VIRTUAL_W - 60, VIRTUAL_H - 48, 42);
+      ctx.clip();
+
+      ctx.lineWidth = 0.85;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 26; i++) {
+        const speed = 34 + (i % 4) * 7;
+        const seed = i * 173.7;
+        const y = 28 + ((seed * 1.31 + time * speed) % 556);
+        const x = 34 + ((seed + time * speed * 0.035) % 932);
+        const length = 7 + (i % 3) * 2;
+        ctx.strokeStyle = `rgba(132, 151, 164, ${0.045 + (i % 3) * 0.012})`;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 2.2, y + length);
+        ctx.stroke();
+      }
 
       ctx.restore();
     }
