@@ -811,6 +811,7 @@
       ctx.fill();
 
       this.drawWeatheredGround(ctx);
+      this.drawForegroundSilhouettes(ctx);
 
       ctx.lineWidth = 5;
       ctx.strokeStyle = '#53616b';
@@ -928,6 +929,103 @@
       ];
       for (const [x, y] of grit) {
         ctx.fillRect(x, y, 2, 1.5);
+      }
+
+      ctx.restore();
+    }
+
+    drawForegroundSilhouettes(ctx) {
+      ctx.save();
+
+      const drawGrassTuft = (x, y, height, spread, alpha) => {
+        ctx.strokeStyle = `rgba(5, 8, 9, ${alpha})`;
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < 7; i++) {
+          const t = (i - 3) / 3;
+          const tipX = x + t * spread;
+          const tipY = y - height * (0.62 + (1 - Math.abs(t)) * 0.38);
+          ctx.moveTo(x + t * 2, y);
+          ctx.quadraticCurveTo(
+            x + t * spread * 0.28,
+            y - height * 0.42,
+            tipX,
+            tipY
+          );
+        }
+        ctx.stroke();
+      };
+
+      // Distant low brush along the side margins.
+      ctx.fillStyle = 'rgba(5, 8, 10, 0.22)';
+      ctx.beginPath();
+      ctx.moveTo(24, 470);
+      ctx.lineTo(24, 440);
+      ctx.lineTo(40, 454);
+      ctx.lineTo(52, 432);
+      ctx.lineTo(67, 457);
+      ctx.lineTo(84, 442);
+      ctx.lineTo(101, 466);
+      ctx.lineTo(116, 450);
+      ctx.lineTo(132, 478);
+      ctx.lineTo(132, 584);
+      ctx.lineTo(24, 584);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(976, 470);
+      ctx.lineTo(976, 440);
+      ctx.lineTo(960, 454);
+      ctx.lineTo(948, 432);
+      ctx.lineTo(933, 457);
+      ctx.lineTo(916, 442);
+      ctx.lineTo(899, 466);
+      ctx.lineTo(884, 450);
+      ctx.lineTo(868, 478);
+      ctx.lineTo(868, 584);
+      ctx.lineTo(976, 584);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dry grass is restricted to the outer 120 pixels, clear of level objects.
+      drawGrassTuft(52, 570, 62, 24, 0.36);
+      drawGrassTuft(102, 580, 48, 21, 0.28);
+      drawGrassTuft(948, 570, 66, 26, 0.36);
+      drawGrassTuft(898, 580, 48, 21, 0.28);
+
+      // Thin, broken branches reach inward from the extreme edges only.
+      ctx.strokeStyle = 'rgba(7, 9, 10, 0.30)';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(24, 492);
+      ctx.quadraticCurveTo(49, 474, 76, 482);
+      ctx.lineTo(95, 469);
+      ctx.moveTo(58, 480);
+      ctx.lineTo(51, 462);
+      ctx.moveTo(76, 482);
+      ctx.lineTo(88, 496);
+      ctx.moveTo(976, 492);
+      ctx.quadraticCurveTo(951, 474, 924, 482);
+      ctx.lineTo(905, 469);
+      ctx.moveTo(942, 480);
+      ctx.lineTo(949, 462);
+      ctx.moveTo(924, 482);
+      ctx.lineTo(912, 496);
+      ctx.stroke();
+
+      // Small, nearly black debris merges into the uneven ground.
+      ctx.fillStyle = 'rgba(4, 6, 7, 0.30)';
+      for (const [x, y, w, h] of [
+        [29, 558, 18, 7], [74, 540, 12, 5], [108, 552, 16, 6],
+        [953, 557, 19, 7], [914, 540, 12, 5], [878, 552, 16, 6],
+      ]) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, w * 0.5, h * 0.5, -0.12, 0, Math.PI * 2);
+        ctx.fill();
       }
 
       ctx.restore();
