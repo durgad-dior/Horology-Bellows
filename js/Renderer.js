@@ -809,6 +809,9 @@
       ctx.roundRect(24, 18, VIRTUAL_W - 48, VIRTUAL_H - 36, 48);
       ctx.fillStyle = 'rgba(18, 21, 25, 0.82)';
       ctx.fill();
+
+      this.drawWeatheredGround(ctx);
+
       ctx.lineWidth = 5;
       ctx.strokeStyle = '#53616b';
       ctx.stroke();
@@ -843,6 +846,90 @@
       ctx.strokeStyle = 'rgba(229, 184, 76, 0.08)';
       ctx.lineWidth = 2;
       ctx.stroke();
+      ctx.restore();
+    }
+
+    drawWeatheredGround(ctx) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(24, 18, VIRTUAL_W - 48, VIRTUAL_H - 36, 48);
+      ctx.clip();
+
+      const soil = ctx.createLinearGradient(0, 448, 0, 584);
+      soil.addColorStop(0, 'rgba(21, 24, 26, 0.36)');
+      soil.addColorStop(0.28, 'rgba(30, 29, 27, 0.54)');
+      soil.addColorStop(0.72, 'rgba(24, 23, 22, 0.68)');
+      soil.addColorStop(1, 'rgba(13, 15, 17, 0.82)');
+      ctx.fillStyle = soil;
+      ctx.fillRect(24, 448, VIRTUAL_W - 48, 136);
+
+      // Uneven, embedded stones rather than a hard platform edge.
+      ctx.fillStyle = 'rgba(94, 91, 83, 0.10)';
+      const stones = [
+        [52, 481, 48, 14], [125, 526, 61, 17], [220, 494, 36, 12],
+        [305, 548, 72, 16], [414, 510, 54, 13], [512, 557, 68, 17],
+        [625, 492, 46, 13], [722, 535, 58, 15], [828, 500, 70, 18],
+        [914, 552, 44, 13],
+      ];
+      for (const [x, y, w, h] of stones) {
+        ctx.beginPath();
+        ctx.moveTo(x, y + h * 0.35);
+        ctx.lineTo(x + w * 0.18, y);
+        ctx.lineTo(x + w * 0.76, y + h * 0.12);
+        ctx.lineTo(x + w, y + h * 0.58);
+        ctx.lineTo(x + w * 0.82, y + h);
+        ctx.lineTo(x + w * 0.22, y + h * 0.86);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Fine soil striations and old, irregular fissures.
+      ctx.strokeStyle = 'rgba(5, 7, 8, 0.28)';
+      ctx.lineWidth = 1.4;
+      const cracks = [
+        [[74, 463], [82, 478], [77, 489], [91, 500]],
+        [[182, 519], [194, 510], [203, 517], [219, 506]],
+        [[350, 471], [344, 485], [356, 498], [348, 511]],
+        [[475, 540], [488, 531], [496, 540], [511, 529]],
+        [[684, 462], [674, 477], [682, 488], [671, 501]],
+        [[789, 514], [800, 503], [811, 510], [824, 500]],
+        [[891, 548], [880, 538], [870, 544], [858, 532]],
+      ];
+      for (const crack of cracks) {
+        ctx.beginPath();
+        ctx.moveTo(crack[0][0], crack[0][1]);
+        for (let i = 1; i < crack.length; i++) {
+          ctx.lineTo(crack[i][0], crack[i][1]);
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(120, 116, 105, 0.065)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(40, 523);
+      ctx.lineTo(114, 517);
+      ctx.moveTo(248, 570);
+      ctx.lineTo(300, 565);
+      ctx.moveTo(568, 484);
+      ctx.lineTo(610, 479);
+      ctx.moveTo(744, 570);
+      ctx.lineTo(808, 563);
+      ctx.moveTo(863, 476);
+      ctx.lineTo(930, 470);
+      ctx.stroke();
+
+      // Sparse grit catches only a trace of the cool ambient light.
+      ctx.fillStyle = 'rgba(141, 148, 146, 0.10)';
+      const grit = [
+        [105, 550], [154, 475], [277, 523], [392, 570],
+        [454, 484], [602, 534], [700, 566], [770, 480],
+        [847, 536], [938, 514],
+      ];
+      for (const [x, y] of grit) {
+        ctx.fillRect(x, y, 2, 1.5);
+      }
+
       ctx.restore();
     }
 
