@@ -176,6 +176,7 @@
       ctx.globalAlpha = 1;
 
       this.drawDistantRuins(ctx);
+      this.drawAbandonedHouse(ctx);
       this.drawEerieForest(ctx);
       this.drawDistantMoonlight(ctx, time);
 
@@ -351,6 +352,116 @@
       ctx.lineTo(912, 118);
       ctx.moveTo(482, 188);
       ctx.lineTo(482, 158);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    drawAbandonedHouse(ctx) {
+      ctx.save();
+
+      // Distant two-storey house, rendered only as a low-contrast silhouette.
+      ctx.fillStyle = 'rgba(8, 11, 14, 0.48)';
+      ctx.beginPath();
+      ctx.moveTo(590, 330);
+      ctx.lineTo(590, 230);
+      ctx.lineTo(626, 230);
+      ctx.lineTo(626, 198);
+      ctx.lineTo(682, 198);
+      ctx.lineTo(682, 230);
+      ctx.lineTo(718, 230);
+      ctx.lineTo(718, 330);
+      ctx.closePath();
+      ctx.fill();
+
+      // Collapsed gabled roof with one missing roof section.
+      ctx.beginPath();
+      ctx.moveTo(576, 232);
+      ctx.lineTo(654, 158);
+      ctx.lineTo(732, 232);
+      ctx.lineTo(716, 232);
+      ctx.lineTo(654, 178);
+      ctx.lineTo(604, 232);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(8, 11, 14, 0.62)';
+      ctx.beginPath();
+      ctx.moveTo(604, 232);
+      ctx.lineTo(654, 178);
+      ctx.lineTo(670, 192);
+      ctx.lineTo(644, 232);
+      ctx.closePath();
+      ctx.fill();
+
+      // Weathered chimney and leaning extension.
+      ctx.fillRect(688, 146, 18, 78);
+      ctx.beginPath();
+      ctx.moveTo(686, 146);
+      ctx.lineTo(708, 146);
+      ctx.lineTo(708, 140);
+      ctx.lineTo(686, 140);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(718, 258);
+      ctx.lineTo(764, 258);
+      ctx.lineTo(764, 330);
+      ctx.lineTo(718, 330);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dark windows with broken mullions and board-like voids.
+      ctx.fillStyle = 'rgba(2, 5, 7, 0.82)';
+      ctx.fillRect(606, 248, 34, 42);
+      ctx.fillRect(668, 248, 34, 42);
+      ctx.fillRect(730, 274, 22, 34);
+
+      ctx.strokeStyle = 'rgba(93, 108, 115, 0.16)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(623, 248);
+      ctx.lineTo(623, 290);
+      ctx.moveTo(606, 268);
+      ctx.lineTo(640, 268);
+      ctx.moveTo(685, 248);
+      ctx.lineTo(685, 290);
+      ctx.moveTo(668, 268);
+      ctx.lineTo(702, 268);
+      ctx.moveTo(741, 274);
+      ctx.lineTo(741, 308);
+      ctx.stroke();
+
+      // A heavily boarded lower door and a few damaged shutters.
+      ctx.fillStyle = 'rgba(3, 6, 8, 0.88)';
+      ctx.fillRect(647, 300, 34, 30);
+      ctx.strokeStyle = 'rgba(77, 68, 58, 0.34)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(647, 309);
+      ctx.lineTo(681, 300);
+      ctx.moveTo(647, 321);
+      ctx.lineTo(681, 312);
+      ctx.moveTo(606, 248);
+      ctx.lineTo(640, 290);
+      ctx.moveTo(668, 290);
+      ctx.lineTo(702, 248);
+      ctx.stroke();
+
+      // Cracks, missing plaster and sparse moss-like weathering.
+      ctx.strokeStyle = 'rgba(92, 103, 107, 0.10)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(632, 218);
+      ctx.lineTo(628, 232);
+      ctx.lineTo(634, 244);
+      ctx.moveTo(706, 218);
+      ctx.lineTo(710, 238);
+      ctx.lineTo(704, 258);
+      ctx.moveTo(594, 268);
+      ctx.lineTo(601, 284);
+      ctx.lineTo(596, 304);
       ctx.stroke();
 
       ctx.restore();
