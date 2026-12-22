@@ -338,6 +338,11 @@
         ctx.fillRect(x, y, 10, 18);
       }
 
+      // A few steady, dim windows add life without pulling focus.
+      this.drawDistantWindowLight(ctx, 63, 203, 8, 15, 'amber');
+      this.drawDistantWindowLight(ctx, 761, 259, 8, 15, 'blue');
+      this.drawDistantWindowLight(ctx, 439, 261, 8, 15, 'amber');
+
       // Broken roof fragments and thin chimney shapes
       ctx.strokeStyle = 'rgba(5, 8, 10, 0.72)';
       ctx.lineWidth = 5;
@@ -418,6 +423,9 @@
       ctx.fillRect(668, 248, 34, 42);
       ctx.fillRect(730, 274, 22, 34);
 
+      this.drawDistantWindowLight(ctx, 607, 249, 15, 17, 'amber');
+      this.drawDistantWindowLight(ctx, 686, 249, 12, 17, 'blue');
+
       ctx.strokeStyle = 'rgba(93, 108, 115, 0.16)';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -465,6 +473,30 @@
       ctx.stroke();
 
       ctx.restore();
+    }
+
+    drawDistantWindowLight(ctx, x, y, w, h, tone) {
+      const color = tone === 'amber'
+        ? { glow: 'rgba(160, 119, 68, 0.10)', core: 'rgba(181, 139, 82, 0.19)' }
+        : { glow: 'rgba(104, 132, 150, 0.08)', core: 'rgba(124, 151, 167, 0.15)' };
+      const halo = ctx.createRadialGradient(
+        x + w * 0.5,
+        y + h * 0.5,
+        1,
+        x + w * 0.5,
+        y + h * 0.5,
+        Math.max(w, h) * 1.6
+      );
+      halo.addColorStop(0, color.glow);
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(x - w * 0.8, y - h * 0.55, w * 2.6, h * 2.1);
+
+      const pane = ctx.createLinearGradient(x, y, x + w, y + h);
+      pane.addColorStop(0, color.core);
+      pane.addColorStop(1, color.glow);
+      ctx.fillStyle = pane;
+      ctx.fillRect(x, y, w, h);
     }
 
     drawEerieForest(ctx) {
