@@ -39,7 +39,10 @@ body {
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: radial-gradient(circle at center, #22262d 0%, #17191d 72%, #101215 100%);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(48, 58, 66, 0.38), transparent 36%),
+    linear-gradient(135deg, rgba(8, 10, 12, 0.92), rgba(34, 39, 44, 0.78)),
+    #111419;
 }
 
 #gameCanvas {
