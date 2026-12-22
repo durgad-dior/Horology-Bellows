@@ -177,6 +177,7 @@
 
       this.drawDistantRuins(ctx);
       this.drawEerieForest(ctx);
+      this.drawDistantMoonlight(ctx, time);
 
       // Tall boarded-over windows at each side
       this.drawHauntedWindow(ctx, 82, 105, 116, 210, time);
@@ -469,6 +470,66 @@
       ctx.fillStyle = forestMist;
       ctx.fillRect(24, 350, 952, 80);
 
+      ctx.restore();
+    }
+
+    drawDistantMoonlight(ctx, time) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+
+      // The glow is strongest around the distant skyline and fades before the play chamber.
+      const shimmer = Math.sin(time * 0.08) * 0.012;
+      const distantGlow = ctx.createRadialGradient(500, 185, 20, 500, 185, 390);
+      distantGlow.addColorStop(0, `rgba(159, 184, 196, ${0.075 + shimmer})`);
+      distantGlow.addColorStop(0.32, 'rgba(128, 154, 168, 0.045)');
+      distantGlow.addColorStop(0.68, 'rgba(91, 112, 124, 0.018)');
+      distantGlow.addColorStop(1, 'rgba(70, 86, 96, 0)');
+      ctx.fillStyle = distantGlow;
+      ctx.fillRect(100, 18, 800, 390);
+
+      // Cool rim light on the outer ruins and tall trees only.
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(153, 174, 184, 0.055)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(48, 175);
+      ctx.lineTo(48, 142);
+      ctx.lineTo(82, 142);
+      ctx.moveTo(178, 205);
+      ctx.lineTo(178, 126);
+      ctx.lineTo(188, 112);
+      ctx.lineTo(198, 126);
+      ctx.moveTo(740, 198);
+      ctx.lineTo(770, 148);
+      ctx.lineTo(796, 124);
+      ctx.moveTo(912, 188);
+      ctx.lineTo(912, 154);
+      ctx.lineTo(952, 188);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(145, 166, 178, 0.065)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(72, 430);
+      ctx.bezierCurveTo(88, 330, 106, 202, 106, 104);
+      ctx.moveTo(928, 430);
+      ctx.bezierCurveTo(912, 330, 894, 198, 892, 112);
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Soft shadow projection beneath the distant skyline.
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 7, 9, 0.08)';
+      ctx.beginPath();
+      ctx.moveTo(24, 350);
+      ctx.bezierCurveTo(220, 332, 330, 378, 500, 348);
+      ctx.bezierCurveTo(680, 318, 820, 378, 976, 350);
+      ctx.lineTo(976, 430);
+      ctx.lineTo(24, 430);
+      ctx.closePath();
+      ctx.fill();
       ctx.restore();
     }
 
