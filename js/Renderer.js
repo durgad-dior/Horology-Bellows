@@ -116,6 +116,7 @@
       ctx.globalAlpha = 1;
 
       this.drawDistantRuins(ctx);
+      this.drawEerieForest(ctx);
 
       // Tall boarded-over windows at each side
       this.drawHauntedWindow(ctx, 82, 105, 116, 210, time);
@@ -288,6 +289,123 @@
       ctx.moveTo(482, 188);
       ctx.lineTo(482, 158);
       ctx.stroke();
+
+      ctx.restore();
+    }
+
+    drawEerieForest(ctx) {
+      ctx.save();
+
+      // Farthest woodland: soft vertical forms vanish into the horizon.
+      ctx.fillStyle = 'rgba(8, 13, 16, 0.30)';
+      ctx.beginPath();
+      ctx.moveTo(24, 410);
+      ctx.lineTo(24, 238);
+      for (let x = 24; x <= 976; x += 18) {
+        const n = ((x * 17) % 37) / 37;
+        ctx.lineTo(x, 214 + n * 92);
+      }
+      ctx.lineTo(976, 410);
+      ctx.closePath();
+      ctx.fill();
+
+      const drawBareTree = (x, baseY, height, trunkWidth, alpha, lean, branches) => {
+        ctx.save();
+        ctx.strokeStyle = `rgba(5, 9, 11, ${alpha})`;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.lineWidth = trunkWidth;
+        ctx.beginPath();
+        ctx.moveTo(x, baseY);
+        ctx.bezierCurveTo(
+          x + lean * 0.12,
+          baseY - height * 0.35,
+          x + lean * 0.72,
+          baseY - height * 0.72,
+          x + lean,
+          baseY - height
+        );
+        ctx.stroke();
+
+        ctx.lineWidth = Math.max(1.5, trunkWidth * 0.38);
+        for (const branch of branches) {
+          const startY = baseY - height * branch.y;
+          const startX = x + lean * branch.y * 0.72;
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.bezierCurveTo(
+            startX + branch.side * branch.length * 0.32,
+            startY - branch.length * 0.12,
+            startX + branch.side * branch.length * 0.72,
+            startY - branch.length * 0.48,
+            startX + branch.side * branch.length,
+            startY - branch.length * 0.58
+          );
+          ctx.stroke();
+
+          ctx.lineWidth = Math.max(1, trunkWidth * 0.16);
+          ctx.beginPath();
+          ctx.moveTo(
+            startX + branch.side * branch.length * 0.56,
+            startY - branch.length * 0.34
+          );
+          ctx.quadraticCurveTo(
+            startX + branch.side * branch.length * 0.72,
+            startY - branch.length * 0.62,
+            startX + branch.side * branch.length * 0.94,
+            startY - branch.length * 0.76
+          );
+          ctx.stroke();
+          ctx.lineWidth = Math.max(1.5, trunkWidth * 0.38);
+        }
+        ctx.restore();
+      };
+
+      // Pale, distant trunks create a misty middle layer.
+      for (let i = 0; i < 18; i++) {
+        const x = 34 + i * 55 + ((i * 23) % 31);
+        const height = 145 + ((i * 47) % 76);
+        const lean = (i % 2 === 0 ? 1 : -1) * (8 + (i % 5) * 4);
+        drawBareTree(
+          x,
+          390,
+          height,
+          2.2,
+          0.16,
+          lean,
+          [
+            { y: 0.58, side: i % 2 === 0 ? -1 : 1, length: 35 },
+            { y: 0.72, side: i % 3 === 0 ? -1 : 1, length: 29 },
+          ]
+        );
+      }
+
+      // Darker foreground forest at the extreme sides, kept away from the play frame.
+      const leftBranches = [
+        { y: 0.46, side: -1, length: 72 },
+        { y: 0.60, side: 1, length: 62 },
+        { y: 0.72, side: -1, length: 54 },
+        { y: 0.84, side: 1, length: 38 },
+      ];
+      const rightBranches = [
+        { y: 0.44, side: 1, length: 74 },
+        { y: 0.58, side: -1, length: 64 },
+        { y: 0.71, side: 1, length: 52 },
+        { y: 0.82, side: -1, length: 40 },
+      ];
+      drawBareTree(72, 430, 326, 8, 0.34, 34, leftBranches);
+      drawBareTree(132, 432, 278, 6, 0.24, -24, leftBranches);
+      drawBareTree(928, 430, 318, 8, 0.34, -36, rightBranches);
+      drawBareTree(870, 432, 268, 6, 0.24, 26, rightBranches);
+
+      // Very subtle ground mist softens the tree roots.
+      const forestMist = ctx.createLinearGradient(0, 350, 0, 430);
+      forestMist.addColorStop(0, 'rgba(104, 121, 128, 0)');
+      forestMist.addColorStop(0.65, 'rgba(104, 121, 128, 0.035)');
+      forestMist.addColorStop(1, 'rgba(104, 121, 128, 0.08)');
+      ctx.fillStyle = forestMist;
+      ctx.fillRect(24, 350, 952, 80);
 
       ctx.restore();
     }
