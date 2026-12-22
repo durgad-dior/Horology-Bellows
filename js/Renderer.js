@@ -115,6 +115,8 @@
       }
       ctx.globalAlpha = 1;
 
+      this.drawDistantRuins(ctx);
+
       // Tall boarded-over windows at each side
       this.drawHauntedWindow(ctx, 82, 105, 116, 210, time);
       this.drawHauntedWindow(ctx, VIRTUAL_W - 198, 105, 116, 210, time);
@@ -166,6 +168,126 @@
         ctx.arc(x, y, i % 5 === 0 ? 1.2 : 0.65, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      ctx.restore();
+    }
+
+    drawDistantRuins(ctx) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(7, 10, 13, 0.38)';
+
+      // Left ruined structure
+      ctx.beginPath();
+      ctx.moveTo(24, 350);
+      ctx.lineTo(24, 175);
+      ctx.lineTo(48, 175);
+      ctx.lineTo(48, 142);
+      ctx.lineTo(82, 142);
+      ctx.lineTo(82, 188);
+      ctx.lineTo(112, 188);
+      ctx.lineTo(112, 158);
+      ctx.lineTo(138, 158);
+      ctx.lineTo(138, 205);
+      ctx.lineTo(178, 205);
+      ctx.lineTo(178, 126);
+      ctx.lineTo(188, 126);
+      ctx.lineTo(188, 112);
+      ctx.lineTo(198, 112);
+      ctx.lineTo(198, 126);
+      ctx.lineTo(224, 126);
+      ctx.lineTo(224, 190);
+      ctx.lineTo(260, 190);
+      ctx.lineTo(260, 350);
+      ctx.closePath();
+      ctx.fill();
+
+      // Right ruined structure
+      ctx.beginPath();
+      ctx.moveTo(740, 350);
+      ctx.lineTo(740, 198);
+      ctx.lineTo(770, 198);
+      ctx.lineTo(770, 148);
+      ctx.lineTo(796, 148);
+      ctx.lineTo(796, 124);
+      ctx.lineTo(806, 124);
+      ctx.lineTo(806, 148);
+      ctx.lineTo(842, 148);
+      ctx.lineTo(842, 188);
+      ctx.lineTo(872, 188);
+      ctx.lineTo(872, 154);
+      ctx.lineTo(912, 154);
+      ctx.lineTo(912, 188);
+      ctx.lineTo(952, 188);
+      ctx.lineTo(952, 350);
+      ctx.closePath();
+      ctx.fill();
+
+      // Low distant blocks and broken roofline across the horizon
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = '#090c0f';
+      ctx.fillRect(210, 224, 92, 126);
+      ctx.fillRect(298, 248, 116, 102);
+      ctx.fillRect(412, 220, 176, 130);
+      ctx.fillRect(586, 244, 154, 106);
+
+      ctx.beginPath();
+      ctx.moveTo(210, 224);
+      ctx.lineTo(226, 224);
+      ctx.lineTo(226, 206);
+      ctx.lineTo(238, 206);
+      ctx.lineTo(238, 224);
+      ctx.lineTo(258, 224);
+      ctx.lineTo(258, 198);
+      ctx.lineTo(272, 198);
+      ctx.lineTo(272, 224);
+      ctx.lineTo(302, 224);
+      ctx.lineTo(302, 248);
+      ctx.lineTo(210, 248);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(412, 220);
+      ctx.lineTo(436, 220);
+      ctx.lineTo(436, 198);
+      ctx.lineTo(450, 198);
+      ctx.lineTo(450, 220);
+      ctx.lineTo(482, 220);
+      ctx.lineTo(482, 188);
+      ctx.lineTo(496, 188);
+      ctx.lineTo(496, 220);
+      ctx.lineTo(588, 220);
+      ctx.lineTo(588, 244);
+      ctx.lineTo(412, 244);
+      ctx.closePath();
+      ctx.fill();
+
+      // Sparse abandoned window voids
+      ctx.fillStyle = 'rgba(113, 129, 137, 0.10)';
+      for (const [x, y] of [
+        [62, 202], [62, 244], [94, 202], [150, 218],
+        [760, 216], [760, 258], [824, 214], [902, 218],
+        [238, 272], [330, 278], [438, 260], [478, 260],
+        [622, 274], [674, 274],
+      ]) {
+        ctx.fillRect(x, y, 10, 18);
+      }
+
+      // Broken roof fragments and thin chimney shapes
+      ctx.strokeStyle = 'rgba(5, 8, 10, 0.72)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(68, 142);
+      ctx.lineTo(68, 96);
+      ctx.moveTo(188, 112);
+      ctx.lineTo(188, 82);
+      ctx.moveTo(796, 124);
+      ctx.lineTo(796, 78);
+      ctx.moveTo(912, 154);
+      ctx.lineTo(912, 118);
+      ctx.moveTo(482, 188);
+      ctx.lineTo(482, 158);
+      ctx.stroke();
 
       ctx.restore();
     }
