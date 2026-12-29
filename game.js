@@ -14,7 +14,8 @@
       rows: 3,
       cols: 3,
       intro: "Your first lesson in the clockwork forge: connect the bellows to the hearth with two simple gears, then hold the airflow steady as the forge warms.",
-      objective: "Pressurize the single air bladder, align the two gears, and keep airflow steady until the hearth reaches 75°C. There are no active mainspring coil hazards in this lesson.",
+      objective: "Pressurize the single air bladder, align the two gears, then maintain airflow at 75°C for 3 seconds. There are no active mainspring coil hazards in this lesson.",
+      holdDurationSeconds: 3,
       source: [0, 1],
       target: [2, 2],
       sourceDirection: 2,
@@ -73,6 +74,7 @@
   const HEARTH_TEMPERATURE_TARGET = 75;
   const HEATING_RATE = 8;
   const COOLING_RATE = 2;
+  const DEFAULT_INTRO = "Rebalance the clockwork forge. Guide the bellows' pressure through the gears and into each linked hearth.";
   const PORT_CLASSES = ["north", "east", "south", "west"];
   const board = document.querySelector("#board");
   const introCopy = document.querySelector("#intro-copy");
@@ -91,6 +93,10 @@
   const temperatureFill = document.querySelector("#temperature-fill");
   const temperatureValue = document.querySelector("#temperature-value");
   const temperatureStatus = document.querySelector("#temperature-status");
+  const holdProgress = document.querySelector("#hold-progress");
+  const holdTrack = document.querySelector("#hold-track");
+  const holdFill = document.querySelector("#hold-fill");
+  const holdCount = document.querySelector("#hold-count");
   const campaignProgress = document.querySelector("#campaign-progress");
   const levelList = document.querySelector("#level-list");
   const resetButton = document.querySelector("#reset-button");
@@ -127,6 +133,12 @@
   let bladderActive = false;
   let selectedGear = null;
   let temperature = AMBIENT_TEMPERATURE;
+  let holdSeconds = 0;
+  let holdStartedAt = null;
+
+  function requiredHoldSeconds() {
+    return LEVELS[currentLevel].holdDurationSeconds || 0;
+  }
 
   function playTone(frequency, duration = 0.08) {
     if (!soundEnabled) return;
@@ -304,9 +316,10 @@
 
     board.replaceChildren(...cells);
     const hearthReached = connected.has(key(LEVELS[currentLevel].target[0], LEVELS[currentLevel].target[1]));
+    refreshHoldProgress(hearthReached);
     updateStatus(hearthReached);
     updateTemperature(hearthReached);
-    if (hearthReached && temperature >= HEARTH_TEMPERATURE_TARGET) completeLevel();
+    if (!requiredHoldSeconds() && hearthReached && temperature >= HEARTH_TEMPERATURE_TARGET) completeLevel();
   }
 
   function selectGear(piece) {
@@ -342,7 +355,9 @@
       const flowMessage = !bladderActive
         ? "Activate the air bladder to test the pressure path."
         : reachedHearth
-          ? `Pressure reaches the hearth at ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+          ? requiredHoldSeconds() && temperature >= HEARTH_TEMPERATURE_TARGET
+            ? `Target reached. Hold airflow steady for ${requiredHoldSeconds()} seconds.`
+            : `Pressure reaches the hearth at ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
           : connectedGears > 0
           ? `Pressure reaches ${connectedGears} gear${connectedGears === 1 ? "" : "s"}; continue to the hearth.`
           : "No gear is receiving pressure yet; check the neighboring ports.";
@@ -372,7 +387,9 @@
     const state = completed.has(currentLevel)
       ? "stable"
       : hearthReached
-        ? temperature >= HEARTH_TEMPERATURE_TARGET ? "target reached" : "heating"
+        ? temperature >= HEARTH_TEMPERATURE_TARGET
+          ? requiredHoldSeconds() > holdSeconds ? "holding" : "target reached"
+          : "heating"
         : temperature > AMBIENT_TEMPERATURE
           ? "cooling"
           : "cold";
@@ -384,6 +401,36 @@
     temperatureStatus.textContent = state.toUpperCase();
     temperaturePanel.classList.toggle("is-heating", hearthReached && temperature < HEARTH_TEMPERATURE_TARGET);
     temperaturePanel.classList.toggle("is-hot", temperature >= HEARTH_TEMPERATURE_TARGET);
+  }
+
+  function updateHoldProgress() {
+    const duration = requiredHoldSeconds();
+    const displayedSeconds = Math.min(duration, holdSeconds);
+    holdProgress.hidden = duration === 0;
+    holdCount.textContent = `${displayedSeconds.toFixed(1)} / ${duration} SEC`;
+    holdFill.style.width = `${duration ? (displayedSeconds / duration) * 100 : 0}%`;
+    holdTrack.setAttribute("aria-valuemax", String(duration));
+    holdTrack.setAttribute("aria-valuenow", displayedSeconds.toFixed(1));
+    holdTrack.setAttribute("aria-valuetext", `${displayedSeconds.toFixed(1)} of ${duration} seconds held at ${HEARTH_TEMPERATURE_TARGET} degrees Celsius`);
+    holdProgress.classList.toggle("is-active", holdSeconds > 0);
+  }
+
+  function refreshHoldProgress(hearthReached) {
+    const duration = requiredHoldSeconds();
+    if (!duration) {
+      holdStartedAt = null;
+      holdSeconds = 0;
+    } else if (completed.has(currentLevel)) {
+      holdStartedAt = null;
+      holdSeconds = duration;
+    } else if (!hearthReached || temperature < HEARTH_TEMPERATURE_TARGET) {
+      holdStartedAt = null;
+      holdSeconds = 0;
+    } else {
+      if (holdStartedAt === null) holdStartedAt = performance.now();
+      holdSeconds = Math.min(duration, (performance.now() - holdStartedAt) / 1000);
+    }
+    updateHoldProgress();
   }
 
   function updateBladder() {
@@ -408,7 +455,9 @@
       const connectedGears = connected.size - 1 - (reachedHearth ? 1 : 0);
       gameMessage.textContent = bladderActive
         ? reachedHearth
-          ? `Bellows are heating the hearth to ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+          ? requiredHoldSeconds() && temperature >= HEARTH_TEMPERATURE_TARGET
+            ? `Target reached. Hold airflow steady for ${requiredHoldSeconds()} seconds.`
+            : `Bellows are heating the hearth to ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
           : connectedGears > 0
             ? `Air bladder pressurized. Its output reaches the bellows and feeds ${connectedGears} gear${connectedGears === 1 ? "" : "s"}.`
             : "Air bladder pressurized. Its output is feeding the bellows; align ports to carry pressure onward."
@@ -420,11 +469,17 @@
   function completeLevel() {
     if (completed.has(currentLevel)) return;
     completed.add(currentLevel);
-    gameMessage.textContent = currentLevel === LEVELS.length - 1
-      ? "The forge is balanced. Every hearth burns again."
-      : "The hearth catches. Pressure steadies.";
+    holdSeconds = requiredHoldSeconds();
+    holdStartedAt = null;
+    gameScreen.classList.add("is-level-complete");
+    gameMessage.textContent = requiredHoldSeconds()
+      ? `SUCCESS! The hearth held at ${HEARTH_TEMPERATURE_TARGET}°C for ${requiredHoldSeconds()} seconds. Level complete.`
+      : currentLevel === LEVELS.length - 1
+        ? "The forge is balanced. Every hearth burns again."
+        : "The hearth catches. Pressure steadies.";
     gameMessage.className = "message is-success";
     nextButton.hidden = currentLevel === LEVELS.length - 1;
+    updateHoldProgress();
     playTone(392, 0.2);
     window.setTimeout(() => playTone(523, 0.24), 100);
     renderCampaign();
@@ -506,13 +561,22 @@
       const connected = connectedCells();
       const target = LEVELS[currentLevel].target;
       const hearthReached = connected.has(key(target[0], target[1]));
+      const wasHolding = holdStartedAt !== null;
       temperature = hearthReached
         ? Math.min(MAX_TEMPERATURE, temperature + HEATING_RATE)
         : Math.max(AMBIENT_TEMPERATURE, temperature - COOLING_RATE);
+      const holdDuration = requiredHoldSeconds();
+      refreshHoldProgress(hearthReached);
       updateStats();
       updateTemperature(hearthReached);
       updateStatus(hearthReached);
-      if (hearthReached && temperature >= HEARTH_TEMPERATURE_TARGET) completeLevel();
+      if (hearthReached && temperature >= HEARTH_TEMPERATURE_TARGET) {
+        if (holdDuration && !wasHolding) {
+          gameMessage.textContent = `Target reached. Maintain steady airflow for ${holdDuration} seconds.`;
+          gameMessage.className = "message is-interaction";
+        }
+        if (holdDuration ? holdSeconds >= holdDuration : true) completeLevel();
+      }
     }, 1000);
   }
 
@@ -521,6 +585,8 @@
     bladderActive = completed.has(index);
     selectedGear = null;
     temperature = completed.has(index) ? HEARTH_TEMPERATURE_TARGET : AMBIENT_TEMPERATURE;
+    holdSeconds = completed.has(index) ? requiredHoldSeconds() : 0;
+    holdStartedAt = null;
     pieces = LEVELS[index].pieces.map((piece) => ({
       ...piece,
       rotation: completed.has(index) ? piece.solution : piece.rotation,
@@ -529,15 +595,19 @@
     seconds = 0;
     chamberIndex.textContent = String(index + 1).padStart(2, "0");
     chamberName.textContent = LEVELS[index].name;
-    introCopy.textContent = LEVELS[index].intro
-      || "Rebalance the clockwork forge. Guide the bellows' pressure through the gears and into each linked hearth.";
+    introCopy.textContent = LEVELS[index].intro || DEFAULT_INTRO;
     objectiveCopy.textContent = LEVELS[index].objective
       || `Activate the air bladder, align the ports to feed the hearth, then keep airflow steady until it reaches ${HEARTH_TEMPERATURE_TARGET}°C.`;
     gameMessage.textContent = completed.has(index)
-      ? "This hearth is restored."
-      : `Activate the air bladder, route pressure to the hearth, and keep it flowing until ${HEARTH_TEMPERATURE_TARGET}°C.`;
+      ? LEVELS[index].holdDurationSeconds
+        ? `SUCCESS! The hearth held at ${HEARTH_TEMPERATURE_TARGET}°C for ${LEVELS[index].holdDurationSeconds} seconds. Level complete.`
+        : "This hearth is restored."
+      : LEVELS[index].holdDurationSeconds
+        ? `Activate the bladder, align both gears, and maintain ${HEARTH_TEMPERATURE_TARGET}°C for ${LEVELS[index].holdDurationSeconds} seconds.`
+        : `Activate the air bladder, route pressure to the hearth, and keep it flowing until ${HEARTH_TEMPERATURE_TARGET}°C.`;
     gameMessage.className = "message";
-    nextButton.hidden = true;
+    gameScreen.classList.toggle("is-level-complete", completed.has(index));
+    nextButton.hidden = !completed.has(index) || index === LEVELS.length - 1;
     updateStats();
     renderCampaign();
     renderBoard();
@@ -569,7 +639,9 @@
       const target = LEVELS[currentLevel].target;
       const hearthReached = connectedCells().has(key(target[0], target[1]));
       gameMessage.textContent = hearthReached
-        ? `Airflow is reaching the hearth at ${Math.round(temperature)}°C. Keep pressure steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+        ? requiredHoldSeconds() && temperature >= HEARTH_TEMPERATURE_TARGET
+          ? `Target reached: ${holdSeconds.toFixed(1)} of ${requiredHoldSeconds()} seconds held. Keep pressure steady.`
+          : `Airflow is reaching the hearth at ${Math.round(temperature)}°C. Keep pressure steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
         : bladderActive
           ? "Gears are aligned, but pressure is not reaching the hearth. Check the connected path."
           : "Gears are aligned. Activate the air bladder to test the pressure path.";
@@ -595,6 +667,11 @@
 
   function showMainMenu() {
     window.clearInterval(timer);
+    if (!completed.has(currentLevel)) {
+      holdStartedAt = null;
+      holdSeconds = 0;
+    }
+    updateHoldProgress();
     gameScreen.hidden = true;
     mainMenu.hidden = false;
     startButton.focus();
@@ -614,7 +691,7 @@
   hintButton.addEventListener("click", showHint);
   bladderButton.addEventListener("click", toggleBladder);
   nextButton.addEventListener("click", () => {
-    if (currentLevel < LEVELS.length - 1) loadLevel(currentLevel + 1);
+    if (completed.has(currentLevel) && currentLevel < LEVELS.length - 1) loadLevel(currentLevel + 1);
   });
   startButton.addEventListener("click", () => {
     if (introductionSeen) showGameScreen();

@@ -142,6 +142,15 @@
               <span id="temperature-status">COLD</span>
               <span>75°C TO RESTORE</span>
             </div>
+            <div class="hold-progress" id="hold-progress" hidden>
+              <div class="hold-progress-label">
+                <span>HOLD AT 75°C</span>
+                <strong id="hold-count">0 / 3 SEC</strong>
+              </div>
+              <div class="hold-track" id="hold-track" role="progressbar" aria-label="Time held at target temperature" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-valuetext="0 of 3 seconds held at 75 degrees Celsius">
+                <span class="hold-fill" id="hold-fill"></span>
+              </div>
+            </div>
           </section>
 
           <div class="stats-row" aria-label="Current puzzle statistics">
@@ -170,7 +179,7 @@
 
           <div class="next-wrap">
             <button class="button button-next" id="next-button" type="button" hidden>
-              Next chamber <span aria-hidden="true">→</span>
+              Next level <span aria-hidden="true">→</span>
             </button>
           </div>
         </aside>
