@@ -10,7 +10,7 @@
 
   const LEVELS = [
     {
-      name: "The First Tick",
+      name: "The First Hearth",
       source: [0, 2],
       target: [4, 2],
       sourceDirection: 2,
@@ -29,7 +29,7 @@
       ],
     },
     {
-      name: "The Quiet Hour",
+      name: "The Fading Furnace",
       source: [0, 1],
       target: [4, 3],
       sourceDirection: 2,
@@ -47,7 +47,7 @@
       ],
     },
     {
-      name: "The Last Breath",
+      name: "The Last Ember",
       source: [0, 3],
       target: [4, 1],
       sourceDirection: 2,
@@ -92,6 +92,10 @@
   const homeButton = document.querySelector("#home-button");
   const levelSelectButton = document.querySelector("#level-select-button");
   const menuLevels = document.querySelector("#menu-levels");
+  const storyButton = document.querySelector("#story-button");
+  const storyDialog = document.querySelector("#story-dialog");
+  const storyClose = document.querySelector("#story-close");
+  const storyEnter = document.querySelector("#story-enter");
   const soundButton = document.querySelector("#sound-button");
   const soundLabel = document.querySelector("#sound-label");
   const instructionsButton = document.querySelector("#instructions-button");
@@ -107,6 +111,7 @@
   let timer;
   let soundEnabled = false;
   let audioContext;
+  let introductionSeen = false;
 
   function playTone(frequency, duration = 0.08) {
     if (!soundEnabled) return;
@@ -234,14 +239,14 @@
         } else if (endpoint) {
           const badge = document.createElement("div");
           badge.className = `endpoint${endpoint === "target" ? " is-target" : ""}`;
-          badge.setAttribute("aria-label", endpoint === "source" ? "Mainspring source" : "Bellows destination");
+          badge.setAttribute("aria-label", endpoint === "source" ? "Bellows pressure source" : "Linked hearth destination");
           const icon = document.createElement("span");
           icon.className = "endpoint-icon";
           icon.setAttribute("aria-hidden", "true");
-          icon.textContent = endpoint === "source" ? "✳" : "❋";
+          icon.textContent = endpoint === "source" ? "≋" : "♨";
           const label = document.createElement("span");
           label.className = "endpoint-label";
-          label.textContent = endpoint === "source" ? "SPRING" : "BELLOWS";
+          label.textContent = endpoint === "source" ? "BELLOWS" : "HEARTH";
           const port = document.createElement("span");
           const direction = endpoint === "source" ? LEVELS[currentLevel].sourceDirection : LEVELS[currentLevel].targetDirection;
           port.className = `endpoint-port ${PORT_CLASSES[direction]}`;
@@ -275,7 +280,7 @@
   }
 
   function updateStatus(solved) {
-    statusLabel.textContent = solved ? "IN MOTION" : "UNWOUND";
+    statusLabel.textContent = solved ? "PRESSURE FLOW" : "PRESSURE LOW";
     statusLabel.parentElement.classList.toggle("is-powered", solved);
   }
 
@@ -283,8 +288,8 @@
     if (completed.has(currentLevel)) return;
     completed.add(currentLevel);
     gameMessage.textContent = currentLevel === LEVELS.length - 1
-      ? "The bellows breathe again. The watch is whole."
-      : "The mechanism catches. The bellows breathe.";
+      ? "The forge is balanced. Every hearth burns again."
+      : "The hearth catches. Pressure steadies.";
     gameMessage.className = "message is-success";
     nextButton.hidden = currentLevel === LEVELS.length - 1;
     playTone(392, 0.2);
@@ -379,7 +384,9 @@
     seconds = 0;
     chamberIndex.textContent = String(index + 1).padStart(2, "0");
     chamberName.textContent = LEVELS[index].name;
-    gameMessage.textContent = completed.has(index) ? "This chamber is restored." : "The old mechanism is waiting.";
+    gameMessage.textContent = completed.has(index)
+      ? "This hearth is restored."
+      : "The forge is cooling. Guide pressure to the hearth.";
     gameMessage.className = "message";
     nextButton.hidden = true;
     updateStats();
@@ -440,12 +447,25 @@
     startButton.focus();
   }
 
+  function showStory() {
+    storyDialog.showModal();
+  }
+
+  function enterForge() {
+    introductionSeen = true;
+    storyDialog.close();
+    showGameScreen();
+  }
+
   resetButton.addEventListener("click", resetLevel);
   hintButton.addEventListener("click", showHint);
   nextButton.addEventListener("click", () => {
     if (currentLevel < LEVELS.length - 1) loadLevel(currentLevel + 1);
   });
-  startButton.addEventListener("click", showGameScreen);
+  startButton.addEventListener("click", () => {
+    if (introductionSeen) showGameScreen();
+    else showStory();
+  });
   menuReturnButton.addEventListener("click", showMainMenu);
   homeButton.addEventListener("click", (event) => {
     event.preventDefault();
@@ -461,6 +481,12 @@
     soundButton.setAttribute("aria-pressed", String(soundEnabled));
     soundLabel.textContent = soundEnabled ? "Sound on" : "Sound off";
     if (soundEnabled) playTone(440, 0.12);
+  });
+  storyButton.addEventListener("click", showStory);
+  storyClose.addEventListener("click", () => storyDialog.close());
+  storyEnter.addEventListener("click", enterForge);
+  storyDialog.addEventListener("click", (event) => {
+    if (event.target === storyDialog) storyDialog.close();
   });
   instructionsButton.addEventListener("click", () => instructionsDialog.showModal());
   instructionsClose.addEventListener("click", () => instructionsDialog.close());

@@ -628,6 +628,7 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 .dialog-frame { padding: 25px; }
 .dialog-heading { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 17px; border-bottom: 1px solid var(--line); }
 .dialog-heading h2 { margin: 5px 0 0; color: var(--brass-light); font: 500 27px var(--serif); }
+.story-dialog .dialog-heading h2 { max-width: 330px; }
 .dialog-close { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 50%; color: var(--muted); background: transparent; cursor: pointer; font-size: 20px; line-height: 1; }
 .dialog-close:hover { color: var(--ink); border-color: var(--brass); }
 .instruction-list { display: grid; gap: 16px; margin: 20px 0; padding: 0; list-style: none; }
@@ -635,6 +636,9 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 .instruction-list li > span { padding-top: 2px; color: var(--brass); font: 10px var(--mono); }
 .instruction-list p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
 .instruction-list strong { color: var(--ink); font-weight: 600; }
+.story-copy { margin: 18px 0 21px; }
+.story-copy p { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+.story-copy p:last-child { margin-bottom: 0; color: #c4b391; }
 .dialog-done { width: 100%; }
 
 @keyframes gear-turn {

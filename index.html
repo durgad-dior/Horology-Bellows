@@ -32,13 +32,16 @@
           <div class="menu-copy">
             <div class="eyebrow"><span class="eyebrow-line"></span> THE WATCHMAKER'S WORKSHOP · VOL. I</div>
             <h1 class="menu-title" id="menu-title">Horology<br><em>Bellows</em></h1>
-            <p class="menu-subtitle">A clockwork puzzle in three chambers.</p>
-            <p class="menu-description">A forgotten watch has fallen silent. Set its gears in motion and bring the old bellows back to life.</p>
+            <p class="menu-subtitle">A clockwork forge has lost its balance.</p>
+            <p class="menu-description">Its linked hearths are cooling. Guide the bellows' air pressure through the gears and restore the forge, one chamber at a time.</p>
             <button class="button button-start" id="start-button" type="button">Start game <span aria-hidden="true">→</span></button>
 
             <div class="menu-actions">
               <button class="menu-action" id="level-select-button" type="button" aria-expanded="false" aria-controls="menu-levels">
                 <span class="menu-action-icon" aria-hidden="true">⌘</span> Select chamber
+              </button>
+              <button class="menu-action" id="story-button" type="button">
+                <span class="menu-action-icon" aria-hidden="true">§</span> The story
               </button>
               <button class="menu-action" id="instructions-button" type="button">
                 <span class="menu-action-icon" aria-hidden="true">?</span> Instructions
@@ -66,14 +69,14 @@
             <span class="dial-serial">NO. 01894 · MADE IN THE WORKSHOP</span>
           </div>
         </div>
-        <div class="menu-bottomline"><span>WIND THE SPRING. FIND THE RHYTHM.</span><span>✳ &nbsp; THREE CHAMBERS AWAIT</span></div>
+        <div class="menu-bottomline"><span>STEADY THE PRESSURE. RESTORE THE HEARTHS.</span><span>✳ &nbsp; THREE CHAMBERS AWAIT</span></div>
       </section>
 
       <section class="game-screen" id="game-screen" hidden>
       <section class="intro" aria-labelledby="game-title">
         <div class="eyebrow"><span class="eyebrow-line"></span> THE WATCHMAKER'S WORKSHOP</div>
         <h1 id="game-title">A little <em>time</em><br class="mobile-break"> to mend.</h1>
-        <p class="intro-copy">Turn the loose gears until the mainspring's pulse reaches the bellows. Every tooth has its place.</p>
+        <p class="intro-copy">Rebalance the clockwork forge. Guide the bellows' pressure through the gears and into each linked hearth.</p>
       </section>
 
       <section class="game-layout" aria-label="Clockwork puzzle">
@@ -88,17 +91,17 @@
             </div>
             <div class="bench-actions">
               <button class="menu-return" id="menu-return" type="button">← MENU</button>
-              <div class="live-status"><span class="status-dot" aria-hidden="true"></span><span id="status-label">UNWOUND</span></div>
+              <div class="live-status"><span class="status-dot" aria-hidden="true"></span><span id="status-label">PRESSURE LOW</span></div>
             </div>
           </div>
 
           <div class="board-frame">
             <div class="board" id="board" role="group" aria-label="Gear puzzle board"></div>
-            <div class="board-caption"><span>SPRING DRIVE</span><span>✦</span><span>BELLOWS</span></div>
+            <div class="board-caption"><span>BELLOWS</span><span>✦</span><span>HEARTH</span></div>
           </div>
 
           <div class="board-footer">
-            <div class="legend"><span class="legend-dot spring-dot" aria-hidden="true"></span> POWER SOURCE <span class="legend-separator">/</span> <span class="legend-dot bellows-dot" aria-hidden="true"></span> DESTINATION</div>
+            <div class="legend"><span class="legend-dot spring-dot" aria-hidden="true"></span> PRESSURE <span class="legend-separator">/</span> <span class="legend-dot bellows-dot" aria-hidden="true"></span> HEARTH</div>
             <span class="turn-tip"><kbd>←</kbd><kbd>→</kbd> TURN</span>
           </div>
         </section>
@@ -106,7 +109,7 @@
         <aside class="side-panel" aria-label="Puzzle controls and progress">
           <div class="panel-section">
             <p class="micro-label">THE OBJECTIVE</p>
-            <p class="objective-copy">Connect the <strong>mainspring</strong> to the <strong>bellows</strong>. Click a gear to turn it clockwise, or use the arrow keys.</p>
+            <p class="objective-copy">Guide <strong>bellows pressure</strong> through the gears to the linked <strong>hearth</strong>. Align the ports to open an airflow path.</p>
           </div>
 
           <div class="stats-row" aria-label="Current puzzle statistics">
@@ -123,7 +126,7 @@
             </button>
           </div>
 
-          <p class="message" id="game-message" aria-live="polite">The old mechanism is waiting.</p>
+          <p class="message" id="game-message" aria-live="polite">The forge is cooling. Guide pressure to the hearth.</p>
 
           <div class="campaign">
             <div class="campaign-heading">
@@ -147,6 +150,24 @@
       </footer>
       </section>
 
+      <dialog class="instructions-dialog story-dialog" id="story-dialog" aria-labelledby="story-title">
+        <div class="dialog-frame">
+          <div class="dialog-heading">
+            <div>
+              <p class="micro-label">A TALE FROM INSIDE THE WATCH</p>
+              <h2 id="story-title">The forge has lost its balance.</h2>
+            </div>
+            <button class="dialog-close" id="story-close" type="button" aria-label="Close story">×</button>
+          </div>
+          <div class="story-copy">
+            <p>Deep within this pocket watch, an ancient clockwork forge once kept time in balance. Its linked hearths burned with a steady breath of hot air, driven by bellows and carried through brass gears.</p>
+            <p>Now the pressure has faltered. The hearths have dimmed, the gears have slipped out of step, and the forge is cooling.</p>
+            <p>Reconnect each gear train. Guide air pressure from the bellows to the waiting hearth, and restore the mechanism one chamber at a time.</p>
+          </div>
+          <button class="button button-brass dialog-done" id="story-enter" type="button">Enter the forge <span aria-hidden="true">→</span></button>
+        </div>
+      </dialog>
+
       <dialog class="instructions-dialog" id="instructions-dialog" aria-labelledby="instructions-title">
         <div class="dialog-frame">
           <div class="dialog-heading">
@@ -158,7 +179,7 @@
           </div>
           <ol class="instruction-list">
             <li><span>01</span><p><strong>Turn the gears.</strong> Click a gear to rotate it clockwise. Right-click or use <kbd>←</kbd> and <kbd>→</kbd> to turn either way.</p></li>
-            <li><span>02</span><p><strong>Find the path.</strong> Align the brass ports so power can travel from the mainspring to the bellows.</p></li>
+            <li><span>02</span><p><strong>Find the path.</strong> Align the brass ports to carry bellows pressure through the gears to the linked hearth.</p></li>
             <li><span>03</span><p><strong>Restore the watch.</strong> Solve each chamber to unlock the next. Use a hint if the mechanism has you stumped.</p></li>
           </ol>
           <button class="button button-brass dialog-done" id="instructions-done" type="button">Understood</button>
