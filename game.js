@@ -256,6 +256,155 @@
     return level.sources || [level.source];
   }
 
+  function layoutError(level, detail) {
+    throw new Error(`${level.name} has an invalid board layout: ${detail}`);
+  }
+
+  function claimBoardCell(level, rows, cols, occupied, position, component) {
+    if (!Array.isArray(position) || position.length !== 2) {
+      layoutError(level, `${component} must use a row and column.`);
+    }
+
+    const [row, col] = position;
+    if (!Number.isInteger(row) || !Number.isInteger(col) || row < 0 || row >= rows || col < 0 || col >= cols) {
+      layoutError(level, `${component} is outside the ${rows} by ${cols} board.`);
+    }
+
+    const cellKey = key(row, col);
+    if (occupied.has(cellKey)) {
+      layoutError(level, `${component} overlaps ${occupied.get(cellKey)} at row ${row + 1}, column ${col + 1}.`);
+    }
+    occupied.set(cellKey, component);
+  }
+
+  function validateBoardState(level, statePieces) {
+    const rows = level.rows === undefined ? 5 : level.rows;
+    const cols = level.cols === undefined ? 5 : level.cols;
+    if (!Number.isInteger(rows) || !Number.isInteger(cols) || rows < 1 || cols < 1) {
+      layoutError(level, "board dimensions must be positive integers.");
+    }
+
+    const sources = sourceCells(level);
+    const targets = targetCells(level);
+    if (!Array.isArray(sources) || sources.length === 0 || !Array.isArray(targets) || targets.length === 0) {
+      layoutError(level, "at least one source and one hearth are required.");
+    }
+
+    const occupied = new Map();
+    sources.forEach((source, index) => claimBoardCell(level, rows, cols, occupied, source, `bellows ${index + 1}`));
+    targets.forEach((target, index) => claimBoardCell(level, rows, cols, occupied, target, `hearth ${index + 1}`));
+
+    if (!Array.isArray(statePieces) || statePieces.length === 0) {
+      layoutError(level, "at least one gear must be placed on the board.");
+    }
+    statePieces.forEach((piece, index) => {
+      if (!piece || !Object.prototype.hasOwnProperty.call(BASE_PORTS, piece.type)) {
+        layoutError(level, `gear ${index + 1} has an unknown gear type.`);
+      }
+      if (!Number.isInteger(piece.rotation) || piece.rotation < 0 || piece.rotation > 3
+        || !Number.isInteger(piece.solution) || piece.solution < 0 || piece.solution > 3) {
+        layoutError(level, `gear ${index + 1} has an invalid rotation.`);
+      }
+      if (piece.size && !["large", "medium", "small"].includes(piece.size)) {
+        layoutError(level, `gear ${index + 1} has an unsupported size.`);
+      }
+      claimBoardCell(level, rows, cols, occupied, [piece.row, piece.col], `${piece.type} gear ${index + 1}`);
+    });
+  }
+
+  function validateLevelLayout(level) {
+    validateBoardState(level, level.pieces);
+    const sources = sourceCells(level);
+    const targets = targetCells(level);
+    const sourceDirections = level.sourceDirections || sources.map(() => level.sourceDirection);
+    const targetDirections = level.targetDirections || targets.map(() => level.targetDirection);
+    if (sourceDirections.length !== sources.length || targetDirections.length !== targets.length) {
+      layoutError(level, "each pressure endpoint must have exactly one direction.");
+    }
+    [...sourceDirections, ...targetDirections].forEach((direction) => {
+      if (!Number.isInteger(direction) || direction < 0 || direction >= DIRECTIONS.length) {
+        layoutError(level, "pressure endpoints require a valid direction.");
+      }
+    });
+
+    if (level.hearthTemperatureTargets !== undefined) {
+      if (!Array.isArray(level.hearthTemperatureTargets) || level.hearthTemperatureTargets.length !== targets.length) {
+        layoutError(level, "each hearth must have exactly one temperature target.");
+      }
+      level.hearthTemperatureTargets.forEach((target, index) => {
+        if (!Number.isFinite(target) || target < AMBIENT_TEMPERATURE || target > MAX_TEMPERATURE) {
+          layoutError(level, `hearth ${index + 1} has an invalid temperature target.`);
+        }
+      });
+    }
+    if (level.hearthTemperatureRanges !== undefined) {
+      if (!Array.isArray(level.hearthTemperatureRanges) || level.hearthTemperatureRanges.length !== targets.length) {
+        layoutError(level, "each hearth must have exactly one safe temperature range.");
+      }
+      level.hearthTemperatureRanges.forEach((range, index) => {
+        if (!range || !Number.isFinite(range.min) || !Number.isFinite(range.max)
+          || range.min < AMBIENT_TEMPERATURE || range.max > MAX_TEMPERATURE || range.min > range.max) {
+          layoutError(level, `hearth ${index + 1} has an invalid safe temperature range.`);
+        }
+      });
+    }
+    if (level.holdDurationSeconds !== undefined
+      && (!Number.isFinite(level.holdDurationSeconds) || level.holdDurationSeconds <= 0)) {
+      layoutError(level, "hold duration must be a positive number of seconds.");
+    }
+
+    const gearPositions = new Set(level.pieces.map((piece) => key(piece.row, piece.col)));
+    const links = level.gearLinks === undefined ? [] : level.gearLinks;
+    if (!Array.isArray(links)) layoutError(level, "gear links must be stored as a list.");
+    const seenLinks = new Set();
+    links.forEach((link, index) => {
+      if (!Array.isArray(link) || link.length !== 2
+        || !link.every((position) => Array.isArray(position) && position.length === 2
+          && Number.isInteger(position[0]) && Number.isInteger(position[1]))) {
+        layoutError(level, `gear link ${index + 1} must connect two gears.`);
+      }
+      const first = key(link[0][0], link[0][1]);
+      const second = key(link[1][0], link[1][1]);
+      if (first === second || !gearPositions.has(first) || !gearPositions.has(second)) {
+        layoutError(level, `gear link ${index + 1} references a missing or identical gear.`);
+      }
+      const separation = Math.abs(link[0][0] - link[1][0]) + Math.abs(link[0][1] - link[1][1]);
+      if (separation !== 1) layoutError(level, `gear link ${index + 1} connects gears that cannot mesh.`);
+      const linkKey = [first, second].sort().join("|");
+      if (seenLinks.has(linkKey)) layoutError(level, `gear link ${index + 1} duplicates an existing connection.`);
+      seenLinks.add(linkKey);
+    });
+
+    const coils = level.mainspringCoils === undefined ? [] : level.mainspringCoils;
+    if (!Array.isArray(coils)) layoutError(level, "mainspring coils must be stored as a list.");
+    const coilPositions = new Set();
+    coils.forEach((coil, index) => {
+      if (!coil || !Number.isInteger(coil.intervalSeconds) || coil.intervalSeconds < 1
+        || !Number.isInteger(coil.direction) || Math.abs(coil.direction) !== 1
+        || !Array.isArray(coil.path) || coil.path.length === 0) {
+        layoutError(level, `mainspring coil ${index + 1} has invalid movement settings.`);
+      }
+      const pathPositions = new Set();
+      coil.path.forEach((position, pathIndex) => {
+        if (!Array.isArray(position) || position.length !== 2
+          || !Number.isInteger(position[0]) || !Number.isInteger(position[1])) {
+          layoutError(level, `mainspring coil ${index + 1} has an invalid position.`);
+        }
+        const cellKey = key(position[0], position[1]);
+        if (!gearPositions.has(cellKey) || pathPositions.has(cellKey) || coilPositions.has(cellKey)) {
+          layoutError(level, `mainspring coil ${index + 1} overlaps or references a missing gear.`);
+        }
+        if (pathIndex > 0) {
+          const previous = coil.path[pathIndex - 1];
+          const separation = Math.abs(position[0] - previous[0]) + Math.abs(position[1] - previous[1]);
+          if (separation !== 1) layoutError(level, `mainspring coil ${index + 1} has a broken movement path.`);
+        }
+        pathPositions.add(cellKey);
+        coilPositions.add(cellKey);
+      });
+    });
+  }
+
   function independentBellows() {
     return Boolean(LEVELS[currentLevel].independentBellows);
   }
@@ -333,6 +482,7 @@
       });
       playTone(115 + index * 35, 0.14);
     });
+    validateBoardState(LEVELS[currentLevel], pieces);
     return slips;
   }
 
@@ -571,6 +721,7 @@
 
   function renderBoard() {
     const level = LEVELS[currentLevel];
+    validateBoardState(level, pieces);
     const rows = level.rows || 5;
     const cols = level.cols || 5;
     const connected = connectedCells();
@@ -722,6 +873,8 @@
 
   function rotatePiece(piece, amount) {
     if (completed.has(currentLevel)) return;
+    if (!pieces.includes(piece)) throw new Error("Cannot rotate a gear outside the active chamber.");
+    if (amount !== -1 && amount !== 1) throw new Error("Gear rotation must be one quarter-turn in either direction.");
     const keepFocus = document.activeElement.classList.contains("gear-button");
     const gearRotations = coupledGearRotations(piece, amount);
     selectedGear = key(piece.row, piece.col);
@@ -1196,6 +1349,9 @@
   }
 
   function loadLevel(index) {
+    const level = LEVELS[index];
+    if (!Number.isInteger(index) || !level) throw new Error(`Cannot load unknown chamber ${index}.`);
+    validateLevelLayout(level);
     currentLevel = index;
     bladderActive = completed.has(index);
     selectedGear = null;
@@ -1390,5 +1546,6 @@
     if (piece) rotatePiece(piece, event.key === "ArrowRight" ? 1 : -1);
   });
 
+  LEVELS.forEach(validateLevelLayout);
   loadLevel(0);
 })();
