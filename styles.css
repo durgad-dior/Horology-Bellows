@@ -262,6 +262,7 @@ h1 em { color: var(--brass-light); font-weight: 500; }
   position: relative;
   display: block;
   border-radius: 50%;
+  transform-origin: center;
   background:
     repeating-conic-gradient(from 2deg, #bd9656 0deg 9deg, #6e4c29 9deg 13deg, #c19a5c 13deg 18deg, #78552e 18deg 24deg),
     #836334;
@@ -299,6 +300,9 @@ h1 em { color: var(--brass-light); font-weight: 500; }
 .gear-button.is-powered .gear-wheel {
   filter: drop-shadow(0 0 5px rgba(210, 117, 49, .38)) drop-shadow(0 2px 2px rgba(0, 0, 0, .58));
 }
+
+.gear-button.is-turning-clockwise .gear-wheel { animation: gear-momentum-clockwise .32s cubic-bezier(.16, .72, .24, 1) both; }
+.gear-button.is-turning-counterclockwise .gear-wheel { animation: gear-momentum-counterclockwise .32s cubic-bezier(.16, .72, .24, 1) both; }
 
 .gear-port {
   width: 10%;
@@ -737,6 +741,16 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 
 @keyframes gear-turn {
   to { transform: rotate(360deg); }
+}
+
+@keyframes gear-momentum-clockwise {
+  from { transform: rotate(calc(var(--gear-angle) - 90deg)); }
+  to { transform: rotate(var(--gear-angle)); }
+}
+
+@keyframes gear-momentum-counterclockwise {
+  from { transform: rotate(calc(var(--gear-angle) + 90deg)); }
+  to { transform: rotate(var(--gear-angle)); }
 }
 
 @keyframes pressure-pulse {

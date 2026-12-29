@@ -189,13 +189,37 @@
     return targetCells().filter(([row, col]) => connected.has(key(row, col))).length;
   }
 
-  function meshedPartner(piece) {
+  function meshedPartners(piece) {
     const links = LEVELS[currentLevel].gearLinks || [];
+    const partners = [];
     for (const [first, second] of links) {
-      if (first[0] === piece.row && first[1] === piece.col) return pieceAt(second[0], second[1]);
-      if (second[0] === piece.row && second[1] === piece.col) return pieceAt(first[0], first[1]);
+      if (first[0] === piece.row && first[1] === piece.col) {
+        const partner = pieceAt(second[0], second[1]);
+        if (partner) partners.push(partner);
+      } else if (second[0] === piece.row && second[1] === piece.col) {
+        const partner = pieceAt(first[0], first[1]);
+        if (partner) partners.push(partner);
+      }
     }
-    return null;
+    return partners;
+  }
+
+  function coupledGearRotations(piece, amount) {
+    const rotations = new Map([[key(piece.row, piece.col), { gear: piece, amount }]]);
+    const queue = [{ gear: piece, amount }];
+
+    while (queue.length) {
+      const current = queue.shift();
+      for (const partner of meshedPartners(current.gear)) {
+        const partnerKey = key(partner.row, partner.col);
+        if (rotations.has(partnerKey)) continue;
+        const partnerAmount = -current.amount;
+        rotations.set(partnerKey, { gear: partner, amount: partnerAmount });
+        queue.push({ gear: partner, amount: partnerAmount });
+      }
+    }
+
+    return [...rotations.values()];
   }
 
   function endpointAt(row, col) {
@@ -267,18 +291,19 @@
         cell.className = `cell${piece ? " is-gear" : endpoint ? " is-endpoint" : " is-empty"}${isConnected ? " is-powered" : ""}`;
 
         if (piece) {
-          const partner = meshedPartner(piece);
+          const isMeshed = meshedPartners(piece).length > 0;
           const button = document.createElement("button");
           button.type = "button";
-          button.className = `gear-button${isConnected ? " is-powered" : ""}${selectedGear === cellKey ? " is-selected" : ""}${partner ? " is-meshed" : ""}`;
+          const turnClass = piece.turnAnimation > 0 ? " is-turning-clockwise" : piece.turnAnimation < 0 ? " is-turning-counterclockwise" : "";
+          button.className = `gear-button${isConnected ? " is-powered" : ""}${selectedGear === cellKey ? " is-selected" : ""}${isMeshed ? " is-meshed" : ""}${turnClass}`;
           button.dataset.row = String(row);
           button.dataset.col = String(col);
-          const meshDescription = partner ? " Interlocked with a neighboring ring; turning transfers momentum." : "";
+          const meshDescription = isMeshed ? " Interlocked with neighboring gears; turning transfers momentum." : "";
           button.setAttribute("aria-label", `${piece.type} gear at row ${row + 1}, column ${col + 1}.${meshDescription} Turn clockwise or counterclockwise.`);
           button.setAttribute("aria-pressed", String(selectedGear === cellKey));
           button.setAttribute("aria-keyshortcuts", "ArrowRight ArrowLeft Enter Space");
-          button.title = partner
-            ? "Interlocked gear ring: turning transfers momentum to its neighbor"
+          button.title = isMeshed
+            ? "Interlocked gear train: turning transfers momentum through its connected gears"
             : "Click to turn clockwise; right-click to turn counterclockwise";
           button.disabled = completed.has(currentLevel);
           button.addEventListener("focus", () => selectGear(piece));
@@ -291,6 +316,7 @@
 
           const wheel = document.createElement("span");
           wheel.className = "gear-wheel";
+          wheel.style.setProperty("--gear-angle", `${piece.rotation * 90}deg`);
           wheel.style.transform = `rotate(${piece.rotation * 90}deg)`;
           for (const port of BASE_PORTS[piece.type]) {
             const marker = document.createElement("span");
@@ -339,6 +365,9 @@
     }
 
     board.replaceChildren(...cells);
+    pieces.forEach((piece) => {
+      piece.turnAnimation = 0;
+    });
     const hearthCount = connectedHearthCount(connected);
     const allHearthsReached = hearthCount === targetCells().length;
     const hearthReached = allHearthsReached;
@@ -362,12 +391,17 @@
   function rotatePiece(piece, amount) {
     if (completed.has(currentLevel)) return;
     const keepFocus = document.activeElement.classList.contains("gear-button");
-    const partner = meshedPartner(piece);
+    const gearRotations = coupledGearRotations(piece, amount);
     selectedGear = key(piece.row, piece.col);
-    piece.rotation = (piece.rotation + amount + 4) % 4;
-    if (partner) partner.rotation = (partner.rotation - amount + 4) % 4;
+    gearRotations.forEach(({ gear, amount: turnAmount }) => {
+      gear.rotation = (gear.rotation + turnAmount + 4) % 4;
+      gear.turnAnimation = turnAmount;
+    });
     moves += 1;
     playTone(170 + piece.rotation * 22, 0.055);
+    gearRotations.slice(1).forEach(({ gear }, index) => {
+      window.setTimeout(() => playTone(110 + gear.rotation * 18, 0.06), (index + 1) * 45);
+    });
     updateStats();
     renderBoard();
     if (keepFocus) {
@@ -392,8 +426,8 @@
           : connectedGears > 0
           ? `Pressure reaches ${connectedGears} gear${connectedGears === 1 ? "" : "s"}; continue to the hearth.`
           : "No gear is receiving pressure yet; check the neighboring ports.";
-      const momentumMessage = partner
-        ? ` Momentum transfers to its neighboring ring, which turns ${amount > 0 ? "counterclockwise" : "clockwise"}.`
+      const momentumMessage = gearRotations.length > 1
+        ? ` Momentum transfers through ${gearRotations.length} coupled gears, which turn in alternating directions.`
         : "";
       gameMessage.textContent = `${piece.type} gear at row ${piece.row + 1}, column ${piece.col + 1} turned ${direction}.${momentumMessage} ${flowMessage}`;
       gameMessage.className = "message is-interaction";
