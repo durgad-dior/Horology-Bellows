@@ -252,6 +252,7 @@ h1 em { color: var(--brass-light); font-weight: 500; }
 .gear-button:focus-visible { outline: 2px solid var(--brass-light); outline-offset: -2px; }
 .gear-button.is-selected { background: rgba(196, 147, 75, .11); box-shadow: inset 0 0 0 1px rgba(205, 166, 100, .34); }
 .gear-button.is-selected .gear-wheel { filter: drop-shadow(0 0 5px rgba(210, 165, 86, .4)) drop-shadow(0 2px 2px rgba(0, 0, 0, .58)); }
+.gear-button.is-meshed .gear-wheel { outline: 1px solid rgba(216, 184, 120, .72); outline-offset: 3px; }
 .gear-button:active .gear-wheel { scale: .94; }
 .gear-button:disabled { cursor: default; }
 

@@ -26,21 +26,21 @@
       ],
     },
     {
-      name: "The Fading Furnace",
+      name: "Gear Connections",
+      intro: "Two neighboring gear rings mesh together. Their teeth transfer momentum as one ring turns, while a branching gear sends bellows pressure to both hearths.",
+      objective: "Activate the air bladder, turn either interlocked ring to transfer momentum to its neighbor, align the branch, and feed pressure to both hearths.",
+      startMessage: "Pressurize the bladder, then turn a meshed ring to pass momentum to its neighbor. Align the branch until both hearths receive pressure.",
+      completionMessage: "SUCCESS! Momentum turned the linked rings and pressure reached both hearths.",
       source: [0, 1],
-      target: [4, 3],
+      targets: [[2, 3], [3, 2]],
       sourceDirection: 2,
       targetDirection: 0,
+      gearLinks: [[[1, 1], [1, 2]]],
       pieces: [
-        { row: 1, col: 1, type: "elbow", rotation: 1, solution: 0, path: true },
-        { row: 1, col: 2, type: "elbow", rotation: 3, solution: 2, path: true },
+        { row: 1, col: 1, type: "elbow", rotation: 3, solution: 0, path: true },
+        { row: 1, col: 2, type: "tee", rotation: 3, solution: 2, path: true },
+        { row: 1, col: 3, type: "elbow", rotation: 1, solution: 2, path: true },
         { row: 2, col: 2, type: "straight", rotation: 1, solution: 0, path: true },
-        { row: 3, col: 2, type: "elbow", rotation: 2, solution: 0, path: true },
-        { row: 3, col: 3, type: "elbow", rotation: 0, solution: 2, path: true },
-        { row: 0, col: 4, type: "straight", rotation: 1 },
-        { row: 2, col: 0, type: "tee", rotation: 3 },
-        { row: 4, col: 1, type: "elbow", rotation: 1 },
-        { row: 4, col: 4, type: "tee", rotation: 2 },
       ],
     },
     {
@@ -77,6 +77,8 @@
   const DEFAULT_INTRO = "Rebalance the clockwork forge. Guide the bellows' pressure through the gears and into each linked hearth.";
   const PORT_CLASSES = ["north", "east", "south", "west"];
   const board = document.querySelector("#board");
+  const boardDestinations = document.querySelector("#board-destinations");
+  const legendDestinations = document.querySelector("#legend-destinations");
   const introCopy = document.querySelector("#intro-copy");
   const chamberIndex = document.querySelector("#chamber-index");
   const chamberName = document.querySelector("#chamber-name");
@@ -90,6 +92,7 @@
   const bladderDescription = document.querySelector(".bladder-description");
   const temperaturePanel = document.querySelector("#temperature-panel");
   const temperatureMeter = document.querySelector("#temperature-meter");
+  const temperatureLabel = document.querySelector("#temperature-label");
   const temperatureFill = document.querySelector("#temperature-fill");
   const temperatureValue = document.querySelector("#temperature-value");
   const temperatureStatus = document.querySelector("#temperature-status");
@@ -178,10 +181,27 @@
     return pieces.find((piece) => piece.row === row && piece.col === col);
   }
 
+  function targetCells(level = LEVELS[currentLevel]) {
+    return level.targets || [level.target];
+  }
+
+  function connectedHearthCount(connected) {
+    return targetCells().filter(([row, col]) => connected.has(key(row, col))).length;
+  }
+
+  function meshedPartner(piece) {
+    const links = LEVELS[currentLevel].gearLinks || [];
+    for (const [first, second] of links) {
+      if (first[0] === piece.row && first[1] === piece.col) return pieceAt(second[0], second[1]);
+      if (second[0] === piece.row && second[1] === piece.col) return pieceAt(first[0], first[1]);
+    }
+    return null;
+  }
+
   function endpointAt(row, col) {
     const level = LEVELS[currentLevel];
     if (level.source[0] === row && level.source[1] === col) return "source";
-    if (level.target[0] === row && level.target[1] === col) return "target";
+    if (targetCells(level).some(([targetRow, targetCol]) => targetRow === row && targetCol === col)) return "target";
     return null;
   }
 
@@ -247,15 +267,19 @@
         cell.className = `cell${piece ? " is-gear" : endpoint ? " is-endpoint" : " is-empty"}${isConnected ? " is-powered" : ""}`;
 
         if (piece) {
+          const partner = meshedPartner(piece);
           const button = document.createElement("button");
           button.type = "button";
-          button.className = `gear-button${isConnected ? " is-powered" : ""}${selectedGear === cellKey ? " is-selected" : ""}`;
+          button.className = `gear-button${isConnected ? " is-powered" : ""}${selectedGear === cellKey ? " is-selected" : ""}${partner ? " is-meshed" : ""}`;
           button.dataset.row = String(row);
           button.dataset.col = String(col);
-          button.setAttribute("aria-label", `${piece.type} gear at row ${row + 1}, column ${col + 1}. Turn clockwise or counterclockwise.`);
+          const meshDescription = partner ? " Interlocked with a neighboring ring; turning transfers momentum." : "";
+          button.setAttribute("aria-label", `${piece.type} gear at row ${row + 1}, column ${col + 1}.${meshDescription} Turn clockwise or counterclockwise.`);
           button.setAttribute("aria-pressed", String(selectedGear === cellKey));
           button.setAttribute("aria-keyshortcuts", "ArrowRight ArrowLeft Enter Space");
-          button.title = "Click to turn clockwise; right-click to turn counterclockwise";
+          button.title = partner
+            ? "Interlocked gear ring: turning transfers momentum to its neighbor"
+            : "Click to turn clockwise; right-click to turn counterclockwise";
           button.disabled = completed.has(currentLevel);
           button.addEventListener("focus", () => selectGear(piece));
           button.addEventListener("click", () => rotatePiece(piece, 1));
@@ -315,10 +339,12 @@
     }
 
     board.replaceChildren(...cells);
-    const hearthReached = connected.has(key(LEVELS[currentLevel].target[0], LEVELS[currentLevel].target[1]));
+    const hearthCount = connectedHearthCount(connected);
+    const allHearthsReached = hearthCount === targetCells().length;
+    const hearthReached = allHearthsReached;
     refreshHoldProgress(hearthReached);
-    updateStatus(hearthReached);
-    updateTemperature(hearthReached);
+    updateStatus(hearthCount);
+    updateTemperature(hearthCount);
     if (!requiredHoldSeconds() && hearthReached && temperature >= HEARTH_TEMPERATURE_TARGET) completeLevel();
   }
 
@@ -336,8 +362,10 @@
   function rotatePiece(piece, amount) {
     if (completed.has(currentLevel)) return;
     const keepFocus = document.activeElement.classList.contains("gear-button");
+    const partner = meshedPartner(piece);
     selectedGear = key(piece.row, piece.col);
     piece.rotation = (piece.rotation + amount + 4) % 4;
+    if (partner) partner.rotation = (partner.rotation - amount + 4) % 4;
     moves += 1;
     playTone(170 + piece.rotation * 22, 0.055);
     updateStats();
@@ -349,28 +377,39 @@
     if (!completed.has(currentLevel)) {
       const direction = amount > 0 ? "clockwise" : "counterclockwise";
       const connected = connectedCells();
-      const target = LEVELS[currentLevel].target;
-      const reachedHearth = connected.has(key(target[0], target[1]));
-      const connectedGears = connected.size - 1 - (reachedHearth ? 1 : 0);
+      const hearthsFed = connectedHearthCount(connected);
+      const allHearthsReached = hearthsFed === targetCells().length;
+      const connectedGears = connected.size - 1 - hearthsFed;
+      const destinationLabel = targetCells().length === 1 ? "hearth" : `${targetCells().length} hearths`;
       const flowMessage = !bladderActive
         ? "Activate the air bladder to test the pressure path."
-        : reachedHearth
+        : allHearthsReached
           ? requiredHoldSeconds() && temperature >= HEARTH_TEMPERATURE_TARGET
             ? `Target reached. Hold airflow steady for ${requiredHoldSeconds()} seconds.`
-            : `Pressure reaches the hearth at ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+            : `Pressure reaches the ${destinationLabel} at ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+          : hearthsFed > 0
+            ? `Pressure reaches ${hearthsFed} of ${targetCells().length} hearths; align the branch to feed the others.`
           : connectedGears > 0
           ? `Pressure reaches ${connectedGears} gear${connectedGears === 1 ? "" : "s"}; continue to the hearth.`
           : "No gear is receiving pressure yet; check the neighboring ports.";
-      gameMessage.textContent = `${piece.type} gear at row ${piece.row + 1}, column ${piece.col + 1} turned ${direction}. ${flowMessage}`;
+      const momentumMessage = partner
+        ? ` Momentum transfers to its neighboring ring, which turns ${amount > 0 ? "counterclockwise" : "clockwise"}.`
+        : "";
+      gameMessage.textContent = `${piece.type} gear at row ${piece.row + 1}, column ${piece.col + 1} turned ${direction}.${momentumMessage} ${flowMessage}`;
       gameMessage.className = "message is-interaction";
     }
   }
 
-  function updateStatus(solved) {
+  function updateStatus(hearthsFed) {
+    const totalHearths = targetCells().length;
+    const allHearthsReached = hearthsFed === totalHearths;
+    const hearthStatus = totalHearths === 1 ? "HEARTH" : "HEARTHS";
     statusLabel.textContent = completed.has(currentLevel)
       ? "FORGE RESTORED"
-      : solved
-        ? temperature >= HEARTH_TEMPERATURE_TARGET ? "HEARTH WARM" : "HEARTH HEATING"
+      : allHearthsReached
+        ? temperature >= HEARTH_TEMPERATURE_TARGET ? `${hearthStatus} WARM` : `${hearthStatus} HEATING`
+        : hearthsFed > 0
+          ? `${hearthsFed}/${totalHearths} HEARTHS FED`
         : bladderActive
           ? "AIRFLOW ACTIVE"
           : temperature > AMBIENT_TEMPERATURE
@@ -379,14 +418,17 @@
     statusLabel.parentElement.classList.toggle("is-powered", bladderActive);
   }
 
-  function updateTemperature(hearthReached) {
+  function updateTemperature(hearthsFed) {
+    const allHearthsReached = hearthsFed === targetCells().length;
     const roundedTemperature = Math.round(temperature);
     const fillPercent = Math.max(0, Math.min(100,
       ((temperature - AMBIENT_TEMPERATURE) / (MAX_TEMPERATURE - AMBIENT_TEMPERATURE)) * 100,
     ));
     const state = completed.has(currentLevel)
       ? "stable"
-      : hearthReached
+      : hearthsFed > 0 && !allHearthsReached
+        ? "partial flow"
+        : allHearthsReached
         ? temperature >= HEARTH_TEMPERATURE_TARGET
           ? requiredHoldSeconds() > holdSeconds ? "holding" : "target reached"
           : "heating"
@@ -399,7 +441,7 @@
     temperatureMeter.setAttribute("aria-valuenow", String(roundedTemperature));
     temperatureMeter.setAttribute("aria-valuetext", `${roundedTemperature} degrees Celsius, ${state}`);
     temperatureStatus.textContent = state.toUpperCase();
-    temperaturePanel.classList.toggle("is-heating", hearthReached && temperature < HEARTH_TEMPERATURE_TARGET);
+    temperaturePanel.classList.toggle("is-heating", allHearthsReached && temperature < HEARTH_TEMPERATURE_TARGET);
     temperaturePanel.classList.toggle("is-hot", temperature >= HEARTH_TEMPERATURE_TARGET);
   }
 
@@ -450,14 +492,17 @@
     renderBoard();
     if (!completed.has(currentLevel)) {
       const connected = connectedCells();
-      const target = LEVELS[currentLevel].target;
-      const reachedHearth = connected.has(key(target[0], target[1]));
-      const connectedGears = connected.size - 1 - (reachedHearth ? 1 : 0);
+      const hearthsFed = connectedHearthCount(connected);
+      const allHearthsReached = hearthsFed === targetCells().length;
+      const connectedGears = connected.size - 1 - hearthsFed;
+      const destinationLabel = targetCells().length === 1 ? "hearth" : `${targetCells().length} hearths`;
       gameMessage.textContent = bladderActive
-        ? reachedHearth
+        ? allHearthsReached
           ? requiredHoldSeconds() && temperature >= HEARTH_TEMPERATURE_TARGET
             ? `Target reached. Hold airflow steady for ${requiredHoldSeconds()} seconds.`
-            : `Bellows are heating the hearth to ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+            : `Bellows are heating the ${destinationLabel} to ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+          : hearthsFed > 0
+            ? `Pressure reaches ${hearthsFed} of ${targetCells().length} hearths; align the branch to feed the others.`
           : connectedGears > 0
             ? `Air bladder pressurized. Its output reaches the bellows and feeds ${connectedGears} gear${connectedGears === 1 ? "" : "s"}.`
             : "Air bladder pressurized. Its output is feeding the bellows; align ports to carry pressure onward."
@@ -474,9 +519,10 @@
     gameScreen.classList.add("is-level-complete");
     gameMessage.textContent = requiredHoldSeconds()
       ? `SUCCESS! The hearth held at ${HEARTH_TEMPERATURE_TARGET}°C for ${requiredHoldSeconds()} seconds. Level complete.`
-      : currentLevel === LEVELS.length - 1
-        ? "The forge is balanced. Every hearth burns again."
-        : "The hearth catches. Pressure steadies.";
+      : LEVELS[currentLevel].completionMessage
+        || (currentLevel === LEVELS.length - 1
+          ? "The forge is balanced. Every hearth burns again."
+          : "The hearth catches. Pressure steadies.");
     gameMessage.className = "message is-success";
     nextButton.hidden = currentLevel === LEVELS.length - 1;
     updateHoldProgress();
@@ -559,18 +605,18 @@
       if (completed.has(currentLevel)) return;
       seconds += 1;
       const connected = connectedCells();
-      const target = LEVELS[currentLevel].target;
-      const hearthReached = connected.has(key(target[0], target[1]));
+      const hearthsFed = connectedHearthCount(connected);
+      const allHearthsReached = hearthsFed === targetCells().length;
       const wasHolding = holdStartedAt !== null;
-      temperature = hearthReached
+      temperature = allHearthsReached
         ? Math.min(MAX_TEMPERATURE, temperature + HEATING_RATE)
         : Math.max(AMBIENT_TEMPERATURE, temperature - COOLING_RATE);
       const holdDuration = requiredHoldSeconds();
-      refreshHoldProgress(hearthReached);
+      refreshHoldProgress(allHearthsReached);
       updateStats();
-      updateTemperature(hearthReached);
-      updateStatus(hearthReached);
-      if (hearthReached && temperature >= HEARTH_TEMPERATURE_TARGET) {
+      updateTemperature(hearthsFed);
+      updateStatus(hearthsFed);
+      if (allHearthsReached && temperature >= HEARTH_TEMPERATURE_TARGET) {
         if (holdDuration && !wasHolding) {
           gameMessage.textContent = `Target reached. Maintain steady airflow for ${holdDuration} seconds.`;
           gameMessage.className = "message is-interaction";
@@ -595,16 +641,23 @@
     seconds = 0;
     chamberIndex.textContent = String(index + 1).padStart(2, "0");
     chamberName.textContent = LEVELS[index].name;
+    boardDestinations.textContent = targetCells().length > 1 ? "HEARTHS" : "HEARTH";
+    legendDestinations.textContent = targetCells().length > 1 ? "HEARTHS" : "HEARTH";
+    temperatureLabel.textContent = targetCells().length > 1 ? "LINKED HEARTH TEMPERATURE" : "HEARTH TEMPERATURE";
+    const temperatureDescription = targetCells().length > 1 ? "Linked hearth temperature" : "Hearth temperature";
+    temperaturePanel.setAttribute("aria-label", temperatureDescription);
+    temperatureMeter.setAttribute("aria-label", temperatureDescription);
     introCopy.textContent = LEVELS[index].intro || DEFAULT_INTRO;
     objectiveCopy.textContent = LEVELS[index].objective
       || `Activate the air bladder, align the ports to feed the hearth, then keep airflow steady until it reaches ${HEARTH_TEMPERATURE_TARGET}°C.`;
     gameMessage.textContent = completed.has(index)
       ? LEVELS[index].holdDurationSeconds
         ? `SUCCESS! The hearth held at ${HEARTH_TEMPERATURE_TARGET}°C for ${LEVELS[index].holdDurationSeconds} seconds. Level complete.`
-        : "This hearth is restored."
+        : LEVELS[index].completionMessage || "This hearth is restored."
       : LEVELS[index].holdDurationSeconds
         ? `Activate the bladder, align both gears, and maintain ${HEARTH_TEMPERATURE_TARGET}°C for ${LEVELS[index].holdDurationSeconds} seconds.`
-        : `Activate the air bladder, route pressure to the hearth, and keep it flowing until ${HEARTH_TEMPERATURE_TARGET}°C.`;
+        : LEVELS[index].startMessage
+          || `Activate the air bladder, route pressure to the hearth, and keep it flowing until ${HEARTH_TEMPERATURE_TARGET}°C.`;
     gameMessage.className = "message";
     gameScreen.classList.toggle("is-level-complete", completed.has(index));
     nextButton.hidden = !completed.has(index) || index === LEVELS.length - 1;
@@ -636,12 +689,15 @@
     });
 
     if (!piece) {
-      const target = LEVELS[currentLevel].target;
-      const hearthReached = connectedCells().has(key(target[0], target[1]));
-      gameMessage.textContent = hearthReached
+      const hearthsFed = connectedHearthCount(connectedCells());
+      const allHearthsReached = hearthsFed === targetCells().length;
+      const destinationLabel = targetCells().length === 1 ? "hearth" : `${targetCells().length} hearths`;
+      gameMessage.textContent = allHearthsReached
         ? requiredHoldSeconds() && temperature >= HEARTH_TEMPERATURE_TARGET
           ? `Target reached: ${holdSeconds.toFixed(1)} of ${requiredHoldSeconds()} seconds held. Keep pressure steady.`
-          : `Airflow is reaching the hearth at ${Math.round(temperature)}°C. Keep pressure steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+          : `Airflow is reaching the ${destinationLabel} at ${Math.round(temperature)}°C. Keep pressure steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+        : hearthsFed > 0
+          ? `Pressure reaches ${hearthsFed} of ${targetCells().length} hearths; align the remaining branch.`
         : bladderActive
           ? "Gears are aligned, but pressure is not reaching the hearth. Check the connected path."
           : "Gears are aligned. Activate the air bladder to test the pressure path.";

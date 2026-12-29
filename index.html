@@ -98,11 +98,11 @@
 
           <div class="board-frame">
             <div class="board" id="board" role="group" aria-label="3 by 3 gear puzzle board"></div>
-            <div class="board-caption"><span>BELLOWS</span><span>✦</span><span>HEARTH</span></div>
+            <div class="board-caption"><span>BELLOWS</span><span>✦</span><span id="board-destinations">HEARTH</span></div>
           </div>
 
           <div class="board-footer">
-            <div class="legend"><span class="legend-dot spring-dot" aria-hidden="true"></span> PRESSURE <span class="legend-separator">/</span> <span class="legend-dot bellows-dot" aria-hidden="true"></span> HEARTH</div>
+            <div class="legend"><span class="legend-dot spring-dot" aria-hidden="true"></span> PRESSURE <span class="legend-separator">/</span> <span class="legend-dot bellows-dot" aria-hidden="true"></span> <span id="legend-destinations">HEARTH</span></div>
             <span class="turn-tip"><kbd>←</kbd><kbd>→</kbd> TURN</span>
           </div>
         </section>
@@ -131,7 +131,7 @@
 
           <section class="temperature-panel" id="temperature-panel" aria-label="Hearth temperature">
             <div class="temperature-heading">
-              <span class="micro-label">HEARTH TEMPERATURE</span>
+              <span class="micro-label" id="temperature-label">HEARTH TEMPERATURE</span>
               <strong id="temperature-value">20°C</strong>
             </div>
             <div class="temperature-track" id="temperature-meter" role="meter" aria-label="Hearth temperature" aria-valuemin="20" aria-valuemax="100" aria-valuenow="20" aria-valuetext="20 degrees Celsius, cold">
@@ -232,12 +232,12 @@
             <article class="guide-item">
               <span class="guide-index">03 · ROUTING</span>
               <h3>Gears</h3>
-              <p>Each brass port is a passage. Turn the gears until neighboring ports face one another and form an unbroken route.</p>
+              <p>Each brass port is a passage. Turn gears until neighboring ports form an unbroken route. In Gear Connections, meshed rings transfer momentum and turn their partner.</p>
             </article>
             <article class="guide-item">
               <span class="guide-index">04 · HEAT</span>
               <h3>Hearth temperature</h3>
-              <p>A hearth warms only when a complete route delivers hot air. Keep airflow steady until it reaches 75°C; interrupted pressure lets it cool.</p>
+              <p>Hearths warm only when a complete route delivers hot air to every destination in the chamber. Keep airflow steady until the forge reaches 75°C; interrupted pressure lets it cool.</p>
             </article>
             <article class="guide-item guide-item-wide">
               <span class="guide-index">05 · STORED ENERGY</span>
