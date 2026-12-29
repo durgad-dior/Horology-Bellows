@@ -27,20 +27,25 @@
     },
     {
       name: "Gear Connections",
-      intro: "Two neighboring gear rings mesh together. Their teeth transfer momentum as one ring turns, while a branching gear sends bellows pressure to both hearths.",
-      objective: "Activate the air bladder, turn either interlocked ring to transfer momentum to its neighbor, align the branch, and feed pressure to both hearths.",
-      startMessage: "Pressurize the bladder, then turn a meshed ring to pass momentum to its neighbor. Align the branch until both hearths receive pressure.",
+      intro: "A three-ring gear train drives the upper route, while a second coupled pair controls the lower branch. Bellows pressure reaches both hearths only while both routes stay aligned.",
+      objective: "Pressurize the bladder. Turn either coupled train to align its gears, then connect both hearth routes. Breaking either route interrupts heating and lets the forge cool.",
+      startMessage: "Pressurize the bladder. Turn a ring in each coupled train to align both routes; pressure must reach both hearths together to warm the forge.",
       completionMessage: "SUCCESS! Momentum turned the linked rings and pressure reached both hearths.",
       source: [0, 1],
-      targets: [[2, 3], [3, 2]],
+      targets: [[2, 3], [4, 2]],
       sourceDirection: 2,
       targetDirection: 0,
-      gearLinks: [[[1, 1], [1, 2]]],
+      gearLinks: [
+        [[1, 1], [1, 2]],
+        [[1, 2], [1, 3]],
+        [[2, 2], [3, 2]],
+      ],
       pieces: [
         { row: 1, col: 1, type: "elbow", rotation: 3, solution: 0, path: true },
         { row: 1, col: 2, type: "tee", rotation: 3, solution: 2, path: true },
         { row: 1, col: 3, type: "elbow", rotation: 1, solution: 2, path: true },
-        { row: 2, col: 2, type: "straight", rotation: 1, solution: 0, path: true },
+        { row: 2, col: 2, type: "straight", rotation: 3, solution: 0, path: true },
+        { row: 3, col: 2, type: "straight", rotation: 3, solution: 2, path: true },
       ],
     },
     {
@@ -370,11 +375,10 @@
     });
     const hearthCount = connectedHearthCount(connected);
     const allHearthsReached = hearthCount === targetCells().length;
-    const hearthReached = allHearthsReached;
-    refreshHoldProgress(hearthReached);
+    refreshHoldProgress(allHearthsReached);
     updateStatus(hearthCount);
     updateTemperature(hearthCount);
-    if (!requiredHoldSeconds() && hearthReached && temperature >= HEARTH_TEMPERATURE_TARGET) completeLevel();
+    if (!requiredHoldSeconds() && allHearthsReached && temperature >= HEARTH_TEMPERATURE_TARGET) completeLevel();
   }
 
   function selectGear(piece) {
