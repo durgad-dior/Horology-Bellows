@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#111a1b">
-    <meta name="description" content="Align the brass gears and bring the old clockwork bellows back to life.">
+    <meta name="theme-color" content="#191610">
+    <meta name="description" content="Restore a silent pocket watch in this steampunk clockwork puzzle.">
     <title>Horology Bellows — A Clockwork Puzzle</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
   <body>
     <main class="game-shell">
       <header class="masthead">
-        <a class="wordmark" href="#" aria-label="Horology Bellows home">
+        <a class="wordmark" id="home-button" href="#" aria-label="Horology Bellows main menu">
           <span class="wordmark-mark" aria-hidden="true">H</span>
           <span>HOROLOGY<br><strong>BELLOWS</strong></span>
         </a>
@@ -23,6 +23,53 @@
         <div class="masthead-rule" aria-hidden="true"></div>
       </header>
 
+      <section class="main-menu" id="main-menu" aria-labelledby="menu-title">
+        <div class="menu-machinery" aria-hidden="true">
+          <span class="menu-gear menu-gear-large"></span>
+          <span class="menu-gear menu-gear-small"></span>
+        </div>
+        <div class="menu-layout">
+          <div class="menu-copy">
+            <div class="eyebrow"><span class="eyebrow-line"></span> THE WATCHMAKER'S WORKSHOP · VOL. I</div>
+            <h1 class="menu-title" id="menu-title">Horology<br><em>Bellows</em></h1>
+            <p class="menu-subtitle">A clockwork puzzle in three chambers.</p>
+            <p class="menu-description">A forgotten watch has fallen silent. Set its gears in motion and bring the old bellows back to life.</p>
+            <button class="button button-start" id="start-button" type="button">Start game <span aria-hidden="true">→</span></button>
+
+            <div class="menu-actions">
+              <button class="menu-action" id="level-select-button" type="button" aria-expanded="false" aria-controls="menu-levels">
+                <span class="menu-action-icon" aria-hidden="true">⌘</span> Select chamber
+              </button>
+              <button class="menu-action" id="instructions-button" type="button">
+                <span class="menu-action-icon" aria-hidden="true">?</span> Instructions
+              </button>
+              <button class="menu-action sound-button" id="sound-button" type="button" aria-pressed="false">
+                <span class="sound-indicator" aria-hidden="true"></span><span id="sound-label">Sound off</span>
+              </button>
+            </div>
+            <div class="menu-levels" id="menu-levels" aria-label="Select a chamber" hidden></div>
+          </div>
+          <div class="menu-dial" aria-hidden="true">
+            <div class="dial-rim">
+              <span class="dial-mark dial-mark-top"></span>
+              <span class="dial-mark dial-mark-right"></span>
+              <span class="dial-mark dial-mark-bottom"></span>
+              <span class="dial-mark dial-mark-left"></span>
+              <div class="dial-face">
+                <span class="dial-label">HOROLOGY</span>
+                <span class="dial-center"></span>
+                <span class="dial-hand dial-hand-hour"></span>
+                <span class="dial-hand dial-hand-minute"></span>
+                <span class="dial-caption">EST. IN TIME</span>
+              </div>
+            </div>
+            <span class="dial-serial">NO. 01894 · MADE IN THE WORKSHOP</span>
+          </div>
+        </div>
+        <div class="menu-bottomline"><span>WIND THE SPRING. FIND THE RHYTHM.</span><span>✳ &nbsp; THREE CHAMBERS AWAIT</span></div>
+      </section>
+
+      <section class="game-screen" id="game-screen" hidden>
       <section class="intro" aria-labelledby="game-title">
         <div class="eyebrow"><span class="eyebrow-line"></span> THE WATCHMAKER'S WORKSHOP</div>
         <h1 id="game-title">A little <em>time</em><br class="mobile-break"> to mend.</h1>
@@ -39,7 +86,10 @@
                 <h2 id="chamber-name">The First Tick</h2>
               </div>
             </div>
-            <div class="live-status"><span class="status-dot" aria-hidden="true"></span><span id="status-label">UNWOUND</span></div>
+            <div class="bench-actions">
+              <button class="menu-return" id="menu-return" type="button">← MENU</button>
+              <div class="live-status"><span class="status-dot" aria-hidden="true"></span><span id="status-label">UNWOUND</span></div>
+            </div>
           </div>
 
           <div class="board-frame">
@@ -95,6 +145,25 @@
         <span>BUILT FOR THE CURIOUS &amp; THE PATIENT</span>
         <span>EST. SOMEWHERE IN TIME <span class="footer-star">✳</span></span>
       </footer>
+      </section>
+
+      <dialog class="instructions-dialog" id="instructions-dialog" aria-labelledby="instructions-title">
+        <div class="dialog-frame">
+          <div class="dialog-heading">
+            <div>
+              <p class="micro-label">A NOTE FROM THE WATCHMAKER</p>
+              <h2 id="instructions-title">How to play</h2>
+            </div>
+            <button class="dialog-close" id="instructions-close" type="button" aria-label="Close instructions">×</button>
+          </div>
+          <ol class="instruction-list">
+            <li><span>01</span><p><strong>Turn the gears.</strong> Click a gear to rotate it clockwise. Right-click or use <kbd>←</kbd> and <kbd>→</kbd> to turn either way.</p></li>
+            <li><span>02</span><p><strong>Find the path.</strong> Align the brass ports so power can travel from the mainspring to the bellows.</p></li>
+            <li><span>03</span><p><strong>Restore the watch.</strong> Solve each chamber to unlock the next. Use a hint if the mechanism has you stumped.</p></li>
+          </ol>
+          <button class="button button-brass dialog-done" id="instructions-done" type="button">Understood</button>
+        </div>
+      </dialog>
     </main>
   </body>
 </html>

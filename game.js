@@ -85,6 +85,19 @@
   const resetButton = document.querySelector("#reset-button");
   const hintButton = document.querySelector("#hint-button");
   const nextButton = document.querySelector("#next-button");
+  const mainMenu = document.querySelector("#main-menu");
+  const gameScreen = document.querySelector("#game-screen");
+  const startButton = document.querySelector("#start-button");
+  const menuReturnButton = document.querySelector("#menu-return");
+  const homeButton = document.querySelector("#home-button");
+  const levelSelectButton = document.querySelector("#level-select-button");
+  const menuLevels = document.querySelector("#menu-levels");
+  const soundButton = document.querySelector("#sound-button");
+  const soundLabel = document.querySelector("#sound-label");
+  const instructionsButton = document.querySelector("#instructions-button");
+  const instructionsDialog = document.querySelector("#instructions-dialog");
+  const instructionsClose = document.querySelector("#instructions-close");
+  const instructionsDone = document.querySelector("#instructions-done");
 
   let currentLevel = 0;
   let pieces = [];
@@ -92,6 +105,34 @@
   let seconds = 0;
   let completed = new Set();
   let timer;
+  let soundEnabled = false;
+  let audioContext;
+
+  function playTone(frequency, duration = 0.08) {
+    if (!soundEnabled) return;
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) {
+      soundEnabled = false;
+      soundButton.setAttribute("aria-pressed", "false");
+      soundLabel.textContent = "Sound unavailable";
+      return;
+    }
+
+    if (!audioContext) audioContext = new AudioContextConstructor();
+    if (audioContext.state === "suspended") audioContext.resume();
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    const now = audioContext.currentTime;
+    oscillator.type = "triangle";
+    oscillator.frequency.setValueAtTime(frequency, now);
+    gain.gain.setValueAtTime(0.035, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+    oscillator.start(now);
+    oscillator.stop(now + duration);
+  }
 
   function key(row, col) {
     return `${row},${col}`;
@@ -167,6 +208,8 @@
           const button = document.createElement("button");
           button.type = "button";
           button.className = `gear-button${isConnected ? " is-powered" : ""}`;
+          button.dataset.row = String(row);
+          button.dataset.col = String(col);
           button.setAttribute("aria-label", `${piece.type} gear at row ${row + 1}, column ${col + 1}. Turn clockwise.`);
           button.setAttribute("aria-keyshortcuts", "ArrowRight ArrowLeft");
           button.title = "Click to turn clockwise; right-click to turn counterclockwise";
@@ -219,10 +262,16 @@
 
   function rotatePiece(piece, amount) {
     if (completed.has(currentLevel)) return;
+    const keepFocus = document.activeElement.classList.contains("gear-button");
     piece.rotation = (piece.rotation + amount + 4) % 4;
     moves += 1;
+    playTone(170 + piece.rotation * 22, 0.055);
     updateStats();
     renderBoard();
+    if (keepFocus) {
+      const focusedGear = board.querySelector(`[data-row="${piece.row}"][data-col="${piece.col}"]`);
+      if (focusedGear) focusedGear.focus();
+    }
   }
 
   function updateStatus(solved) {
@@ -238,8 +287,40 @@
       : "The mechanism catches. The bellows breathe.";
     gameMessage.className = "message is-success";
     nextButton.hidden = currentLevel === LEVELS.length - 1;
+    playTone(392, 0.2);
+    window.setTimeout(() => playTone(523, 0.24), 100);
     renderCampaign();
     renderBoard();
+  }
+
+  function renderMenuLevels() {
+    menuLevels.replaceChildren();
+    LEVELS.forEach((level, index) => {
+      const unlocked = index === 0 || completed.has(index - 1);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "menu-level-option";
+      button.disabled = !unlocked;
+      button.setAttribute("aria-current", index === currentLevel ? "step" : "false");
+
+      const number = document.createElement("span");
+      number.className = "menu-level-number";
+      number.textContent = String(index + 1).padStart(2, "0");
+      const name = document.createElement("span");
+      name.className = "menu-level-name";
+      name.textContent = level.name;
+      const state = document.createElement("span");
+      state.className = "menu-level-state";
+      state.textContent = completed.has(index) ? "RESTORED" : unlocked ? "ENTER →" : "LOCKED";
+      button.append(number, name, state);
+      button.addEventListener("click", () => {
+        levelSelectButton.setAttribute("aria-expanded", "false");
+        menuLevels.hidden = true;
+        loadLevel(index);
+        showGameScreen();
+      });
+      menuLevels.append(button);
+    });
   }
 
   function renderCampaign() {
@@ -265,6 +346,7 @@
       levelList.append(button);
     });
     campaignProgress.textContent = `${completed.size} / ${LEVELS.length} RESTORED`;
+    renderMenuLevels();
   }
 
   function formatTime(value) {
@@ -303,7 +385,8 @@
     updateStats();
     renderCampaign();
     renderBoard();
-    startTimer();
+    if (gameScreen.hidden) window.clearInterval(timer);
+    else startTimer();
   }
 
   function resetLevel() {
@@ -341,10 +424,49 @@
     gameMessage.className = "message is-hint";
   }
 
+  function showGameScreen() {
+    menuLevels.hidden = true;
+    levelSelectButton.setAttribute("aria-expanded", "false");
+    mainMenu.hidden = true;
+    gameScreen.hidden = false;
+    startTimer();
+    menuReturnButton.focus();
+  }
+
+  function showMainMenu() {
+    window.clearInterval(timer);
+    gameScreen.hidden = true;
+    mainMenu.hidden = false;
+    startButton.focus();
+  }
+
   resetButton.addEventListener("click", resetLevel);
   hintButton.addEventListener("click", showHint);
   nextButton.addEventListener("click", () => {
     if (currentLevel < LEVELS.length - 1) loadLevel(currentLevel + 1);
+  });
+  startButton.addEventListener("click", showGameScreen);
+  menuReturnButton.addEventListener("click", showMainMenu);
+  homeButton.addEventListener("click", (event) => {
+    event.preventDefault();
+    showMainMenu();
+  });
+  levelSelectButton.addEventListener("click", () => {
+    const expanded = levelSelectButton.getAttribute("aria-expanded") === "true";
+    levelSelectButton.setAttribute("aria-expanded", String(!expanded));
+    menuLevels.hidden = expanded;
+  });
+  soundButton.addEventListener("click", () => {
+    soundEnabled = !soundEnabled;
+    soundButton.setAttribute("aria-pressed", String(soundEnabled));
+    soundLabel.textContent = soundEnabled ? "Sound on" : "Sound off";
+    if (soundEnabled) playTone(440, 0.12);
+  });
+  instructionsButton.addEventListener("click", () => instructionsDialog.showModal());
+  instructionsClose.addEventListener("click", () => instructionsDialog.close());
+  instructionsDone.addEventListener("click", () => instructionsDialog.close());
+  instructionsDialog.addEventListener("click", (event) => {
+    if (event.target === instructionsDialog) instructionsDialog.close();
   });
 
   document.addEventListener("keydown", (event) => {
