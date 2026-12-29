@@ -348,6 +348,7 @@ h1 em { color: var(--brass-light); font-weight: 500; }
 }
 
 .endpoint.is-target { color: var(--ember); border-color: rgba(192, 122, 72, .55); }
+.endpoint.is-bellows-off { opacity: .48; filter: saturate(.55); }
 .endpoint.is-source.is-powered {
   color: #e0ad68;
   border-color: rgba(221, 151, 77, .85);
@@ -389,6 +390,14 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 .side-panel { min-height: 100%; padding: 23px 21px 18px; display: flex; flex-direction: column; }
 .objective-copy { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
 .objective-copy strong { color: var(--ink); font-weight: 600; }
+
+.final-stage-panel { display: grid; gap: 6px; margin-top: 12px; padding: 9px; border: 1px solid rgba(187, 146, 83, .25); background: rgba(8, 8, 7, .34); }
+.final-stage-panel[hidden], .bellows-control-panel[hidden] { display: none; }
+.final-stage-heading, .bellows-control-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.final-stage-heading strong, .bellows-control-heading strong { color: #c69b5e; font: 7px var(--mono); letter-spacing: .04em; text-align: right; }
+.final-stage-copy, .bellows-control-guidance { margin: 0; color: #938064; font-size: 9px; line-height: 1.5; }
+.final-stage-track { height: 4px; overflow: hidden; border: 1px solid rgba(187, 146, 83, .25); background: #17140f; }
+.final-stage-fill { width: 0; height: 100%; display: block; background: linear-gradient(90deg, #8b5835, #e0a05a); transition: width .3s ease; }
 
 .mainspring-panel { display: grid; gap: 7px; margin-top: 13px; padding: 9px; border: 1px solid rgba(187, 146, 83, .3); background: linear-gradient(145deg, rgba(187, 146, 83, .07), rgba(8, 8, 7, .42)); }
 .mainspring-panel[hidden] { display: none; }
@@ -448,6 +457,23 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 .bladder-control[aria-pressed="true"] + .bladder-feed .feed-pipe span { width: 100%; }
 .bladder-control[aria-pressed="true"] + .bladder-feed .feed-pipe span::after { content: ""; width: 18px; height: 100%; display: block; background: linear-gradient(90deg, transparent, rgba(255, 215, 151, .95), transparent); animation: pressure-pulse 1.4s linear infinite; }
 
+.bellows-control-panel { display: grid; gap: 7px; margin-top: 5px; padding: 9px; border: 1px solid rgba(187, 146, 83, .22); background: rgba(8, 8, 7, .3); }
+.bellows-control-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.bellows-toggle { min-width: 0; min-height: 42px; padding: 6px; display: flex; align-items: center; gap: 6px; border: 1px solid rgba(187, 146, 83, .28); color: #a38a63; background: rgba(10, 9, 7, .55); cursor: pointer; text-align: left; }
+.bellows-toggle:hover:not(:disabled) { border-color: rgba(205, 166, 100, .55); }
+.bellows-toggle:focus-visible { outline: 2px solid var(--brass-light); outline-offset: 2px; }
+.bellows-toggle:disabled { cursor: default; opacity: .56; }
+.bellows-toggle.is-open:not(.is-active) { border-color: rgba(187, 146, 83, .4); }
+.bellows-toggle.is-active { border-color: rgba(206, 132, 70, .7); color: #e0aa68; background: linear-gradient(135deg, rgba(166, 89, 42, .2), rgba(25, 16, 10, .65)); }
+.bellows-valve-symbol { width: 19px; height: 23px; flex: 0 0 19px; display: flex; align-items: center; justify-content: center; gap: 2px; border: 1px solid rgba(187, 146, 83, .35); border-radius: 9px; }
+.bellows-valve-symbol span { width: 2px; height: 8px; border: 1px solid #9a7646; background: rgba(169, 123, 61, .22); }
+.bellows-valve-symbol span:nth-child(2) { height: 12px; }
+.bellows-toggle.is-active .bellows-valve-symbol { border-color: #c77d45; box-shadow: 0 0 7px rgba(205, 111, 53, .25); }
+.bellows-toggle.is-active .bellows-valve-symbol span { border-color: #d0935a; background: rgba(202, 105, 50, .5); }
+.bellows-toggle-copy { min-width: 0; display: grid; gap: 2px; }
+.bellows-toggle-copy strong { overflow: hidden; color: inherit; font: 10px var(--serif); text-overflow: ellipsis; white-space: nowrap; }
+.bellows-toggle-copy span { color: #83704f; font: 6px var(--mono); letter-spacing: .04em; }
+
 .temperature-panel { margin-top: 9px; padding: 10px 11px 9px; border: 1px solid rgba(187, 146, 83, .16); background: linear-gradient(145deg, rgba(187, 146, 83, .04), rgba(8, 8, 7, .32)); transition: border-color .25s ease, box-shadow .25s ease; }
 .temperature-heading, .temperature-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .temperature-heading strong { color: #a48a61; font: 500 17px var(--serif); transition: color .25s ease; }
@@ -470,7 +496,8 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 .hearth-temperature-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; color: #937a54; font: 7px var(--mono); letter-spacing: .05em; }
 .hearth-temperature-heading strong { color: #b69a69; font: 500 11px var(--serif); }
 .hearth-temperature-track { height: 5px; position: relative; margin-top: 6px; overflow: hidden; border: 1px solid rgba(187, 146, 83, .24); background: #17140f; }
-.hearth-temperature-track::after { width: 1px; height: 100%; position: absolute; top: 0; left: var(--target-position); border-left: 1px dashed rgba(230, 202, 149, .8); content: ""; }
+.hearth-temperature-safe-range { height: 100%; position: absolute; z-index: 2; top: 0; border-right: 1px solid rgba(204, 182, 128, .95); border-left: 1px solid rgba(204, 182, 128, .95); background: rgba(130, 130, 75, .35); }
+.hearth-temperature-track::after { width: 1px; height: 100%; position: absolute; z-index: 3; top: 0; left: var(--target-position); border-left: 1px dashed rgba(230, 202, 149, .8); content: ""; }
 .hearth-temperature-fill { width: 0; height: 100%; display: block; background: linear-gradient(90deg, #81402d, #e1a653); transition: width .45s ease; }
 .hearth-temperature-requirement { display: block; margin-top: 4px; color: #a48a61; font: 6px var(--mono); letter-spacing: .05em; }
 .hearth-temperature-state { display: block; margin-top: 5px; color: #77664b; font: 6px var(--mono); letter-spacing: .05em; }

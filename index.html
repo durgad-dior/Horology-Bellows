@@ -113,6 +113,17 @@
             <p class="objective-copy" id="objective-copy">Pressurize the single air bladder, align the two gears, and keep airflow steady until the hearth reaches 75°C. There are no active mainspring coil hazards in this lesson.</p>
           </div>
 
+          <section class="final-stage-panel" id="final-stage-panel" aria-label="Final mechanism stages" hidden>
+            <div class="final-stage-heading">
+              <span class="micro-label">MECHANISM STAGE</span>
+              <strong id="final-stage-label">STAGE 1 / 5 · CHARGE BLADDER</strong>
+            </div>
+            <p class="final-stage-copy" id="final-stage-copy"></p>
+            <div class="final-stage-track" id="final-stage-track" role="progressbar" aria-label="Final mechanism stage" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+              <span class="final-stage-fill" id="final-stage-fill"></span>
+            </div>
+          </section>
+
           <section class="mainspring-panel" id="mainspring-panel" aria-label="Mainspring coil conditions" hidden>
             <div class="mainspring-panel-heading">
               <span class="micro-label">MAINSPRING COILS</span>
@@ -137,6 +148,15 @@
             <span class="feed-pipe"><span></span></span>
             <span class="feed-target" id="feed-target">BELLOWS</span>
           </div>
+
+          <section class="bellows-control-panel" id="bellows-control-panel" aria-label="Escapement-pallet bellows controls" hidden>
+            <div class="bellows-control-heading">
+              <span class="micro-label">ESCAPEMENT-PALLET BELLOWS</span>
+              <strong id="bellows-control-summary">0 / 2 ACTIVE</strong>
+            </div>
+            <p class="bellows-control-guidance">Charge the bladder first, then pulse each bellows to distribute pressure and regulate its hearth.</p>
+            <div class="bellows-control-list" id="bellows-control-list" role="group" aria-label="Independent bellows controls"></div>
+          </section>
 
           <section class="temperature-panel" id="temperature-panel" aria-label="Hearth temperature">
             <div class="temperature-heading">
@@ -237,7 +257,7 @@
             <article class="guide-item">
               <span class="guide-index">02 · AIRFLOW</span>
               <h3>Bellows</h3>
-              <p>The forge's pump. An escapement pallet beats as the bellows compress and expand, driving air through the gear train to the hearth.</p>
+              <p>The forge's pump. An escapement pallet beats as the bellows compress and expand, driving air through the gear train to the hearth. The Final Mechanism lets you open or pause each bellows independently.</p>
             </article>
             <article class="guide-item">
               <span class="guide-index">03 · ROUTING</span>
@@ -247,12 +267,12 @@
             <article class="guide-item">
               <span class="guide-index">04 · HEAT</span>
               <h3>Hearth temperature</h3>
-              <p>Each hearth has its own temperature gauge and target. A hearth warms only while its route carries pressure and cools when that route breaks. In The Burning Forge, meet both individual targets and hold both routes steady for 3 seconds.</p>
+              <p>Each hearth has its own temperature gauge. A hearth warms only while its route carries pressure and cools when that route breaks. In The Burning Forge, meet both targets; in the final chamber, regulate each hearth inside its marked safe range for 3 seconds.</p>
             </article>
             <article class="guide-item guide-item-wide">
               <span class="guide-index">05 · STORED ENERGY</span>
               <h3>Mainspring coils</h3>
-              <p>Coiled spring steel stores the watch's energy. In the final chamber, moving coils show a countdown and mark the next gear they will slip; a warning pulse gives time to prepare, and each train slips only once.</p>
+              <p>Coiled spring steel stores the watch's energy. In the final chamber, moving coils show a countdown and mark the next gear they will slip; a warning pulse gives time to prepare. Re-align each coupled train after its one predictable slip.</p>
             </article>
           </div>
           <section class="controls-guide" aria-labelledby="controls-title">
@@ -260,9 +280,9 @@
             <div class="control-guide-grid">
               <div><span class="control-guide-label">MOUSE</span><p><strong>Left-click</strong> a gear to select and turn clockwise.<br><strong>Right-click</strong> to turn counterclockwise.</p></div>
               <div><span class="control-guide-label">KEYBOARD</span><p>Use <kbd>Tab</kbd> to focus a gear.<br><kbd>Enter</kbd>/<kbd>Space</kbd> or <kbd>→</kbd> clockwise · <kbd>←</kbd> counterclockwise.</p></div>
-              <div><span class="control-guide-label">AIR BLADDER</span><p>Click its control, or focus it and press <kbd>Enter</kbd>/<kbd>Space</kbd>. Its output can feed multiple bellows; lit gears show where pressure travels.</p></div>
+              <div><span class="control-guide-label">AIR BLADDER</span><p>Click its control, or focus it and press <kbd>Enter</kbd>/<kbd>Space</kbd>. In the final chamber, use the individual bellows buttons to open or pause each pressure route.</p></div>
               <div><span class="control-guide-label">WORKSHOP</span><p><strong>Hint</strong> points to a gear on the route.<br><strong>Reset</strong> rewinds the current chamber.</p></div>
-              <div><span class="control-guide-label">THE GOAL</span><p>Activate the bladder, route pressure from each bellows to its hearth, and keep every required hearth at temperature. Restore all four levels to rebalance the forge.</p></div>
+              <div><span class="control-guide-label">THE GOAL</span><p>Activate the bladder, route pressure from each bellows to its hearth, and meet every temperature requirement. In the final chamber, balance both safe ranges for 3 seconds after repairing the coil slips. Restore all four levels to rebalance the forge.</p></div>
             </div>
           </section>
           <button class="button button-brass dialog-done" id="instructions-done" type="button">Understood</button>
