@@ -333,6 +333,14 @@ h1 em { color: var(--brass-light); font-weight: 500; }
 }
 
 .endpoint.is-target { color: var(--ember); border-color: rgba(192, 122, 72, .55); }
+.endpoint.is-source.is-powered {
+  color: #e0ad68;
+  border-color: rgba(221, 151, 77, .85);
+  box-shadow: inset 0 0 0 3px rgba(187, 146, 83, .12), 0 0 17px rgba(221, 118, 50, .42);
+  animation: source-pulse 1.8s ease-in-out infinite alternate;
+}
+.endpoint.is-target.is-powered { color: #f0ad62; border-color: #d78a4f; box-shadow: inset 0 0 0 3px rgba(187, 146, 83, .12), 0 0 20px rgba(232, 127, 48, .55); }
+.endpoint.is-powered .endpoint-port { background: #d17b43; border-color: #f0c27d; box-shadow: 0 0 9px rgba(232, 127, 48, .65); }
 .endpoint-icon { font: 23px var(--serif); line-height: 1; }
 .endpoint-label { position: absolute; bottom: -13px; color: var(--muted); font: 7px var(--mono); letter-spacing: .07em; white-space: nowrap; }
 .endpoint-port { width: 10px; height: 10px; position: absolute; z-index: 2; border: 1px solid #d4bd83; border-radius: 50%; background: var(--brass-dark); box-shadow: 0 0 6px rgba(192, 122, 72, .3); }
@@ -380,15 +388,24 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 .bladder-control[aria-pressed="true"] { border-color: rgba(206, 132, 70, .7); background: linear-gradient(135deg, rgba(166, 89, 42, .2), rgba(25, 16, 10, .65)); box-shadow: inset 0 0 14px rgba(177, 88, 38, .08), 0 0 12px rgba(177, 88, 38, .08); }
 .bladder-control:disabled { cursor: default; opacity: .7; }
 .bladder-symbol { width: 35px; height: 35px; flex: 0 0 35px; display: flex; align-items: center; justify-content: center; gap: 2px; border: 1px solid rgba(187, 146, 83, .45); border-radius: 50%; background: radial-gradient(circle, rgba(187, 146, 83, .13), rgba(15, 13, 10, .7)); }
-.bladder-symbol span { width: 4px; height: 14px; border: 1px solid #9a7646; border-radius: 50%; background: rgba(169, 123, 61, .22); }
+.bladder-symbol span { width: 4px; height: 14px; border: 1px solid #9a7646; border-radius: 50%; background: rgba(169, 123, 61, .22); transition: transform .24s ease, background .24s ease; }
 .bladder-symbol span:nth-child(2) { height: 20px; }
 .bladder-control[aria-pressed="true"] .bladder-symbol { border-color: #c77d45; box-shadow: 0 0 10px rgba(205, 111, 53, .25); }
-.bladder-control[aria-pressed="true"] .bladder-symbol span { border-color: #d0935a; background: rgba(202, 105, 50, .36); }
+.bladder-control[aria-pressed="true"] .bladder-symbol span { transform: scaleY(1.2); border-color: #d0935a; background: rgba(202, 105, 50, .36); }
 .bladder-copy { min-width: 0; flex: 1; display: grid; gap: 3px; }
 .bladder-copy strong { color: #dec99e; font: 500 14px var(--serif); }
 .bladder-description { color: var(--muted); font-size: 9px; }
+.pressure-meter { height: 4px; display: flex; gap: 3px; margin-top: 3px; }
+.pressure-meter span { flex: 1; border: 1px solid rgba(187, 146, 83, .25); background: rgba(9, 8, 7, .45); transition: background .2s ease, box-shadow .2s ease; }
+.bladder-control[aria-pressed="true"] .pressure-meter span { border-color: rgba(203, 121, 61, .65); background: #ad6338; box-shadow: 0 0 5px rgba(205, 111, 53, .28); }
 .bladder-state { color: #8d7958; font: 8px var(--mono); letter-spacing: .06em; white-space: nowrap; }
 .bladder-control[aria-pressed="true"] .bladder-state { color: #d08b53; }
+.bladder-feed { min-height: 19px; margin: 0 6px; display: flex; align-items: center; gap: 7px; color: #796547; font: 7px var(--mono); letter-spacing: .08em; }
+.feed-pipe { height: 5px; flex: 1; position: relative; overflow: hidden; border: 1px solid rgba(187, 146, 83, .22); border-radius: 3px; background: rgba(10, 9, 7, .55); }
+.feed-pipe span { width: 0; height: 100%; display: block; background: linear-gradient(90deg, #96502e, #e0a05a); box-shadow: 0 0 8px rgba(225, 133, 59, .7); transition: width .4s ease; }
+.bladder-control[aria-pressed="true"] + .bladder-feed { color: #c18b53; }
+.bladder-control[aria-pressed="true"] + .bladder-feed .feed-pipe span { width: 100%; }
+.bladder-control[aria-pressed="true"] + .bladder-feed .feed-pipe span::after { content: ""; width: 18px; height: 100%; display: block; background: linear-gradient(90deg, transparent, rgba(255, 215, 151, .95), transparent); animation: pressure-pulse 1.4s linear infinite; }
 
 .stats-row { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .stat + .stat { padding-left: 18px; border-left: 1px solid var(--line); }
@@ -688,6 +705,15 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 
 @keyframes gear-turn {
   to { transform: rotate(360deg); }
+}
+
+@keyframes pressure-pulse {
+  from { transform: translateX(-18px); }
+  to { transform: translateX(100%); }
+}
+
+@keyframes source-pulse {
+  to { box-shadow: inset 0 0 0 3px rgba(187, 146, 83, .16), 0 0 21px rgba(221, 118, 50, .58); }
 }
 
 @media (max-width: 800px) {

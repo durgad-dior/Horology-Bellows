@@ -250,7 +250,8 @@
           cell.append(button);
         } else if (endpoint) {
           const badge = document.createElement("div");
-          badge.className = `endpoint${endpoint === "target" ? " is-target" : ""}`;
+          badge.className = endpoint === "target" ? "endpoint is-target" : "endpoint is-source";
+          if (isConnected) badge.classList.add("is-powered");
           badge.setAttribute("aria-label", endpoint === "source" ? "Bellows pressure source" : "Linked hearth destination");
           const icon = document.createElement("span");
           icon.className = "endpoint-icon";
@@ -325,11 +326,11 @@
   function updateBladder() {
     bladderButton.setAttribute("aria-pressed", String(bladderActive));
     bladderButton.setAttribute("aria-label", bladderActive
-      ? "Air bladder pressurized. Activate to release pressure."
-      : "Air bladder deflated. Activate pressure.");
+      ? "Air bladder pressurized; output connected to bellows. Activate to disconnect."
+      : "Air bladder deflated; output disconnected from bellows. Activate pressure.");
     bladderButton.disabled = completed.has(currentLevel);
     bladderState.textContent = bladderActive ? "PRESSURIZED" : "DEFLATED";
-    bladderDescription.textContent = bladderActive ? "Airflow is feeding the gears" : "Activate to feed the gears";
+    bladderDescription.textContent = bladderActive ? "Output connected to bellows" : "Output disconnected from bellows";
   }
 
   function toggleBladder() {
@@ -342,9 +343,9 @@
       const connectedGears = connected.size - 1;
       gameMessage.textContent = bladderActive
         ? connectedGears > 0
-          ? `Air bladder pressurized. Pressure is feeding ${connectedGears} gear${connectedGears === 1 ? "" : "s"}.`
-          : "Air bladder pressurized. Align the ports to carry pressure to the hearth."
-        : "Air bladder deflated. Airflow has stopped.";
+          ? `Air bladder pressurized. Its output reaches the bellows and feeds ${connectedGears} gear${connectedGears === 1 ? "" : "s"}.`
+          : "Air bladder pressurized. Its output is feeding the bellows; align ports to carry pressure onward."
+        : "Air bladder deflated. Its output to the bellows is disconnected; airflow has stopped.";
       gameMessage.className = "message is-interaction";
     }
   }
