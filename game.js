@@ -80,6 +80,9 @@
   const moveCount = document.querySelector("#move-count");
   const elapsedTime = document.querySelector("#elapsed-time");
   const gameMessage = document.querySelector("#game-message");
+  const bladderButton = document.querySelector("#bladder-button");
+  const bladderState = document.querySelector("#bladder-state");
+  const bladderDescription = document.querySelector(".bladder-description");
   const campaignProgress = document.querySelector("#campaign-progress");
   const levelList = document.querySelector("#level-list");
   const resetButton = document.querySelector("#reset-button");
@@ -113,6 +116,8 @@
   let soundEnabled = false;
   let audioContext;
   let introductionSeen = false;
+  let bladderActive = false;
+  let selectedGear = null;
 
   function playTone(frequency, duration = 0.08) {
     if (!soundEnabled) return;
@@ -171,6 +176,7 @@
   function connectedCells() {
     const level = LEVELS[currentLevel];
     const visited = new Set([key(level.source[0], level.source[1])]);
+    if (!bladderActive) return visited;
     const queue = [[level.source[0], level.source[1]]];
 
     while (queue.length) {
@@ -200,29 +206,34 @@
 
   function renderBoard() {
     const connected = connectedCells();
+    updateBladder();
     const cells = [];
 
     for (let row = 0; row < 5; row += 1) {
       for (let col = 0; col < 5; col += 1) {
         const piece = pieceAt(row, col);
         const endpoint = endpointAt(row, col);
-        const isConnected = connected.has(key(row, col));
+        const cellKey = key(row, col);
+        const isConnected = bladderActive && connected.has(cellKey);
         const cell = document.createElement("div");
         cell.className = `cell${piece ? " is-gear" : endpoint ? " is-endpoint" : " is-empty"}${isConnected ? " is-powered" : ""}`;
 
         if (piece) {
           const button = document.createElement("button");
           button.type = "button";
-          button.className = `gear-button${isConnected ? " is-powered" : ""}`;
+          button.className = `gear-button${isConnected ? " is-powered" : ""}${selectedGear === cellKey ? " is-selected" : ""}`;
           button.dataset.row = String(row);
           button.dataset.col = String(col);
-          button.setAttribute("aria-label", `${piece.type} gear at row ${row + 1}, column ${col + 1}. Turn clockwise.`);
-          button.setAttribute("aria-keyshortcuts", "ArrowRight ArrowLeft");
+          button.setAttribute("aria-label", `${piece.type} gear at row ${row + 1}, column ${col + 1}. Turn clockwise or counterclockwise.`);
+          button.setAttribute("aria-pressed", String(selectedGear === cellKey));
+          button.setAttribute("aria-keyshortcuts", "ArrowRight ArrowLeft Enter Space");
           button.title = "Click to turn clockwise; right-click to turn counterclockwise";
           button.disabled = completed.has(currentLevel);
+          button.addEventListener("focus", () => selectGear(piece));
           button.addEventListener("click", () => rotatePiece(piece, 1));
           button.addEventListener("contextmenu", (event) => {
             event.preventDefault();
+            button.focus();
             rotatePiece(piece, -1);
           });
 
@@ -261,14 +272,26 @@
     }
 
     board.replaceChildren(...cells);
-    const solved = connected.has(key(LEVELS[currentLevel].target[0], LEVELS[currentLevel].target[1]));
+    const solved = bladderActive && connected.has(key(LEVELS[currentLevel].target[0], LEVELS[currentLevel].target[1]));
     updateStatus(solved);
     if (solved) completeLevel();
+  }
+
+  function selectGear(piece) {
+    selectedGear = key(piece.row, piece.col);
+    board.querySelectorAll(".gear-button").forEach((button) => {
+      const selected = Number(button.dataset.row) === piece.row && Number(button.dataset.col) === piece.col;
+      button.classList.toggle("is-selected", selected);
+      button.setAttribute("aria-pressed", String(selected));
+    });
+    gameMessage.textContent = `${piece.type} gear selected at row ${piece.row + 1}, column ${piece.col + 1}. Use an arrow key or click to turn it.`;
+    gameMessage.className = "message is-interaction";
   }
 
   function rotatePiece(piece, amount) {
     if (completed.has(currentLevel)) return;
     const keepFocus = document.activeElement.classList.contains("gear-button");
+    selectedGear = key(piece.row, piece.col);
     piece.rotation = (piece.rotation + amount + 4) % 4;
     moves += 1;
     playTone(170 + piece.rotation * 22, 0.055);
@@ -278,11 +301,52 @@
       const focusedGear = board.querySelector(`[data-row="${piece.row}"][data-col="${piece.col}"]`);
       if (focusedGear) focusedGear.focus();
     }
+    if (!completed.has(currentLevel)) {
+      const direction = amount > 0 ? "clockwise" : "counterclockwise";
+      const connected = connectedCells();
+      const target = LEVELS[currentLevel].target;
+      const reachedHearth = connected.has(key(target[0], target[1]));
+      const connectedGears = connected.size - 1 - (reachedHearth ? 1 : 0);
+      const flowMessage = !bladderActive
+        ? "Activate the air bladder to test the pressure path."
+        : connectedGears > 0
+          ? `Pressure reaches ${connectedGears} gear${connectedGears === 1 ? "" : "s"}; continue to the hearth.`
+          : "No gear is receiving pressure yet; check the neighboring ports.";
+      gameMessage.textContent = `${piece.type} gear at row ${piece.row + 1}, column ${piece.col + 1} turned ${direction}. ${flowMessage}`;
+      gameMessage.className = "message is-interaction";
+    }
   }
 
   function updateStatus(solved) {
-    statusLabel.textContent = solved ? "PRESSURE FLOW" : "PRESSURE LOW";
-    statusLabel.parentElement.classList.toggle("is-powered", solved);
+    statusLabel.textContent = solved ? "HEARTH WARM" : bladderActive ? "AIRFLOW ACTIVE" : "PRESSURE LOW";
+    statusLabel.parentElement.classList.toggle("is-powered", bladderActive);
+  }
+
+  function updateBladder() {
+    bladderButton.setAttribute("aria-pressed", String(bladderActive));
+    bladderButton.setAttribute("aria-label", bladderActive
+      ? "Air bladder pressurized. Activate to release pressure."
+      : "Air bladder deflated. Activate pressure.");
+    bladderButton.disabled = completed.has(currentLevel);
+    bladderState.textContent = bladderActive ? "PRESSURIZED" : "DEFLATED";
+    bladderDescription.textContent = bladderActive ? "Airflow is feeding the gears" : "Activate to feed the gears";
+  }
+
+  function toggleBladder() {
+    if (completed.has(currentLevel)) return;
+    bladderActive = !bladderActive;
+    playTone(bladderActive ? 240 : 130, 0.1);
+    renderBoard();
+    if (!completed.has(currentLevel)) {
+      const connected = connectedCells();
+      const connectedGears = connected.size - 1;
+      gameMessage.textContent = bladderActive
+        ? connectedGears > 0
+          ? `Air bladder pressurized. Pressure is feeding ${connectedGears} gear${connectedGears === 1 ? "" : "s"}.`
+          : "Air bladder pressurized. Align the ports to carry pressure to the hearth."
+        : "Air bladder deflated. Airflow has stopped.";
+      gameMessage.className = "message is-interaction";
+    }
   }
 
   function completeLevel() {
@@ -377,6 +441,8 @@
 
   function loadLevel(index) {
     currentLevel = index;
+    bladderActive = completed.has(index);
+    selectedGear = null;
     pieces = LEVELS[index].pieces.map((piece) => ({
       ...piece,
       rotation: completed.has(index) ? piece.solution : piece.rotation,
@@ -387,7 +453,7 @@
     chamberName.textContent = LEVELS[index].name;
     gameMessage.textContent = completed.has(index)
       ? "This hearth is restored."
-      : "The forge is cooling. Guide pressure to the hearth.";
+      : "The forge is cooling. Activate the air bladder, then guide pressure to the hearth.";
     gameMessage.className = "message";
     nextButton.hidden = true;
     updateStats();
@@ -398,12 +464,10 @@
   }
 
   function resetLevel() {
-    const wasCompleted = completed.delete(currentLevel);
+    completed.delete(currentLevel);
     loadLevel(currentLevel);
-    if (wasCompleted) {
-      renderCampaign();
-      gameMessage.textContent = "The chamber has been rewound.";
-    }
+    gameMessage.textContent = "Chamber reset. Air pressure released; reactivate the bladder to begin again.";
+    gameMessage.className = "message is-interaction";
   }
 
   function showHint() {
@@ -460,6 +524,7 @@
 
   resetButton.addEventListener("click", resetLevel);
   hintButton.addEventListener("click", showHint);
+  bladderButton.addEventListener("click", toggleBladder);
   nextButton.addEventListener("click", () => {
     if (currentLevel < LEVELS.length - 1) loadLevel(currentLevel + 1);
   });
