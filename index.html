@@ -79,20 +79,91 @@
         <p class="intro-copy" id="intro-copy">Your first lesson in the clockwork forge: connect the bellows to the hearth with two simple gears, then hold the airflow steady as the forge warms.</p>
       </section>
 
+      <section class="game-hud" aria-label="Forge status and challenge">
+        <div class="hud-grid">
+          <article class="hud-card hud-level-card">
+            <div class="hud-card-heading">
+              <span class="micro-label">CURRENT CHAMBER</span>
+              <strong class="hud-level-counter" id="hud-level-counter">01 / 04</strong>
+            </div>
+            <div class="chamber-heading">
+              <span class="chamber-index" id="chamber-index">01</span>
+              <h2 id="chamber-name">The First Spark</h2>
+            </div>
+          </article>
+
+          <article class="hud-card hud-pressure-card" aria-label="Air pressure status">
+            <p class="micro-label">AIR PRESSURE</p>
+            <strong class="hud-pressure-value" id="hud-pressure-value">DEFLATED</strong>
+            <p class="hud-pressure-detail" id="hud-pressure-detail">The reservoir is empty; no air is reaching the mechanism.</p>
+            <div class="hud-pressure-track" id="hud-pressure-track" role="meter" aria-label="Bellows receiving pressure" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0" aria-valuetext="No bellows receiving pressure">
+              <span class="hud-pressure-fill" id="hud-pressure-fill"></span>
+            </div>
+            <div class="live-status"><span class="status-dot" aria-hidden="true"></span><span id="status-label">PRESSURE LOW</span></div>
+          </article>
+
+          <section class="hud-card hud-temperature-card" aria-label="Hearth temperature">
+            <div class="temperature-panel" id="temperature-panel">
+              <div class="temperature-heading">
+                <span class="micro-label" id="temperature-label">HEARTH TEMPERATURE</span>
+                <strong id="temperature-value">20°C</strong>
+              </div>
+              <div class="temperature-track" id="temperature-meter" role="meter" aria-label="Hearth temperature" aria-valuemin="20" aria-valuemax="100" aria-valuenow="20" aria-valuetext="20 degrees Celsius, cold">
+                <span class="temperature-fill" id="temperature-fill"></span>
+                <span class="temperature-target" id="temperature-target" aria-hidden="true"></span>
+              </div>
+              <div class="temperature-footer">
+                <span id="temperature-status">COLD</span>
+                <span id="temperature-target-label">75°C TO RESTORE</span>
+              </div>
+              <div class="hold-progress" id="hold-progress" hidden>
+                <div class="hold-progress-label">
+                  <span id="hold-label">HOLD AT 75°C</span>
+                  <strong id="hold-count">0 / 3 SEC</strong>
+                </div>
+                <div class="hold-track" id="hold-track" role="progressbar" aria-label="Time held at target temperature" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-valuetext="0 of 3 seconds held at 75 degrees Celsius">
+                  <span class="hold-fill" id="hold-fill"></span>
+                </div>
+              </div>
+              <div class="hearth-temperature-list" id="hearth-temperature-list" hidden></div>
+            </div>
+          </section>
+
+          <article class="hud-card hud-campaign-card" aria-label="Campaign progress">
+            <div class="hud-card-heading">
+              <span class="micro-label">CAMPAIGN RESTORED</span>
+              <strong id="campaign-progress">0 / 4 RESTORED</strong>
+            </div>
+            <div class="hud-campaign-track" id="hud-campaign-track" role="progressbar" aria-label="Chambers restored" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" aria-valuetext="0 of 4 chambers restored">
+              <span class="hud-campaign-fill" id="hud-campaign-fill"></span>
+            </div>
+            <p class="hud-campaign-note">Restore each chamber to rebalance the watch.</p>
+          </article>
+        </div>
+
+        <div class="hud-briefing">
+          <article class="hud-briefing-card">
+            <p class="micro-label">OBJECTIVE</p>
+            <p class="objective-copy" id="objective-copy">Pressurize the single air bladder, align the two gears, and keep airflow steady until the hearth reaches 75°C. There are no active mainspring coil hazards in this lesson.</p>
+          </article>
+          <article class="hud-briefing-card hud-challenge-card">
+            <p class="micro-label">REMAINING CHALLENGE</p>
+            <strong id="hud-challenge-title">Prime the air bladder</strong>
+            <p class="hud-challenge-detail" id="hud-challenge-detail">Then route air through the gears to the hearth.</p>
+          </article>
+        </div>
+      </section>
+
       <section class="game-layout" aria-label="Clockwork puzzle">
         <section class="workbench" aria-label="Puzzle board">
           <div class="bench-top">
-            <div class="chamber-heading">
-              <span class="chamber-index" id="chamber-index">01</span>
-              <div>
-                <p class="micro-label">CURRENT CHAMBER</p>
-                <h2 id="chamber-name">The First Spark</h2>
-              </div>
+            <div class="workbench-heading">
+              <p class="micro-label">CLOCKWORK MECHANISM</p>
+              <h2>Pressure routing board</h2>
             </div>
             <div class="bench-actions">
               <button class="menu-return" id="game-instructions-button" type="button">GUIDE</button>
               <button class="menu-return" id="menu-return" type="button">← MENU</button>
-              <div class="live-status"><span class="status-dot" aria-hidden="true"></span><span id="status-label">PRESSURE LOW</span></div>
             </div>
           </div>
 
@@ -108,11 +179,6 @@
         </section>
 
         <aside class="side-panel" aria-label="Puzzle controls and progress">
-          <div class="panel-section">
-            <p class="micro-label">THE OBJECTIVE</p>
-            <p class="objective-copy" id="objective-copy">Pressurize the single air bladder, align the two gears, and keep airflow steady until the hearth reaches 75°C. There are no active mainspring coil hazards in this lesson.</p>
-          </div>
-
           <section class="final-stage-panel" id="final-stage-panel" aria-label="Final mechanism stages" hidden>
             <div class="final-stage-heading">
               <span class="micro-label">MECHANISM STAGE</span>
@@ -158,31 +224,6 @@
             <div class="bellows-control-list" id="bellows-control-list" role="group" aria-label="Independent bellows controls"></div>
           </section>
 
-          <section class="temperature-panel" id="temperature-panel" aria-label="Hearth temperature">
-            <div class="temperature-heading">
-              <span class="micro-label" id="temperature-label">HEARTH TEMPERATURE</span>
-              <strong id="temperature-value">20°C</strong>
-            </div>
-            <div class="temperature-track" id="temperature-meter" role="meter" aria-label="Hearth temperature" aria-valuemin="20" aria-valuemax="100" aria-valuenow="20" aria-valuetext="20 degrees Celsius, cold">
-              <span class="temperature-fill" id="temperature-fill"></span>
-              <span class="temperature-target" id="temperature-target" aria-hidden="true"></span>
-            </div>
-            <div class="temperature-footer">
-              <span id="temperature-status">COLD</span>
-              <span id="temperature-target-label">75°C TO RESTORE</span>
-            </div>
-            <div class="hold-progress" id="hold-progress" hidden>
-              <div class="hold-progress-label">
-                <span id="hold-label">HOLD AT 75°C</span>
-                <strong id="hold-count">0 / 3 SEC</strong>
-              </div>
-              <div class="hold-track" id="hold-track" role="progressbar" aria-label="Time held at target temperature" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-valuetext="0 of 3 seconds held at 75 degrees Celsius">
-                <span class="hold-fill" id="hold-fill"></span>
-              </div>
-            </div>
-            <div class="hearth-temperature-list" id="hearth-temperature-list" hidden></div>
-          </section>
-
           <div class="stats-row" aria-label="Current puzzle statistics">
             <div class="stat"><span class="micro-label">TURNS</span><strong id="move-count">00</strong></div>
             <div class="stat"><span class="micro-label">ELAPSED</span><strong id="elapsed-time">00:00</strong></div>
@@ -201,8 +242,7 @@
 
           <div class="campaign">
             <div class="campaign-heading">
-              <p class="micro-label">THE WATCH</p>
-              <span id="campaign-progress">0 / 4 RESTORED</span>
+              <p class="micro-label">CHAMBER SELECT</p>
             </div>
             <div class="level-list" id="level-list" aria-label="Chambers"></div>
           </div>

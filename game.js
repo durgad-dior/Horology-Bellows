@@ -128,6 +128,15 @@
   const introCopy = document.querySelector("#intro-copy");
   const chamberIndex = document.querySelector("#chamber-index");
   const chamberName = document.querySelector("#chamber-name");
+  const hudLevelCounter = document.querySelector("#hud-level-counter");
+  const hudPressureValue = document.querySelector("#hud-pressure-value");
+  const hudPressureDetail = document.querySelector("#hud-pressure-detail");
+  const hudPressureTrack = document.querySelector("#hud-pressure-track");
+  const hudPressureFill = document.querySelector("#hud-pressure-fill");
+  const hudCampaignTrack = document.querySelector("#hud-campaign-track");
+  const hudCampaignFill = document.querySelector("#hud-campaign-fill");
+  const hudChallengeTitle = document.querySelector("#hud-challenge-title");
+  const hudChallengeDetail = document.querySelector("#hud-challenge-detail");
   const objectiveCopy = document.querySelector("#objective-copy");
   const finalStagePanel = document.querySelector("#final-stage-panel");
   const finalStageLabel = document.querySelector("#final-stage-label");
@@ -628,6 +637,46 @@
       : `${HEARTH_TEMPERATURE_TARGET}°C`;
   }
 
+  function updateHudChallenge(hearthsFed) {
+    const totalHearths = targetCells().length;
+    if (completed.has(currentLevel)) {
+      hudChallengeTitle.textContent = "CHAMBER RESTORED";
+      hudChallengeDetail.textContent = currentLevel === LEVELS.length - 1
+        ? "The clockwork forge is balanced."
+        : `Continue to ${LEVELS[currentLevel + 1].name}.`;
+      return;
+    }
+
+    if (LEVELS[currentLevel].finalMechanism) {
+      hudChallengeTitle.textContent = finalStageLabel.textContent.replace(/^STAGE \d+ \/ \d+ · /, "");
+      const nextCoilIndex = mainspringStates.findIndex((state) => !state.slipped);
+      hudChallengeDetail.textContent = nextCoilIndex >= 0
+        ? `${finalStageCopy.textContent} Coil ${nextCoilIndex + 1} slips in ${mainspringStates[nextCoilIndex].secondsUntilSlip}s.`
+        : everyHearthAtTarget()
+          ? `${finalStageCopy.textContent} Hold progress: ${holdCount.textContent}.`
+          : finalStageCopy.textContent;
+      return;
+    }
+
+    if (!bladderActive) {
+      hudChallengeTitle.textContent = "PRIME THE AIR BLADDER";
+      hudChallengeDetail.textContent = "Charge the reservoir to send pressure into the gear route.";
+    } else if (hearthsFed < totalHearths) {
+      hudChallengeTitle.textContent = `ROUTE PRESSURE · ${hearthsFed}/${totalHearths} HEARTHS`;
+      hudChallengeDetail.textContent = hearthsFed
+        ? "Align the remaining gear route to feed every hearth."
+        : "Turn the gears until neighboring ports carry air to a hearth.";
+    } else if (everyHearthAtTarget()) {
+      hudChallengeTitle.textContent = requiredHoldSeconds() ? "HOLD TEMPERATURE STEADY" : "HEARTH TARGET REACHED";
+      hudChallengeDetail.textContent = requiredHoldSeconds()
+        ? `${holdCount.textContent} · Keep every pressure route connected.`
+        : "The forge is warm; continue to the next chamber.";
+    } else {
+      hudChallengeTitle.textContent = "RAISE HEARTH TEMPERATURE";
+      hudChallengeDetail.textContent = `Required: ${requiredTemperatureSummary()}. Keep the routes supplied.`;
+    }
+  }
+
   function connectedHearthCount(connected) {
     return targetCells().filter(([row, col]) => connected.has(key(row, col))).length;
   }
@@ -935,6 +984,7 @@
             ? "HEARTH COOLING"
             : "PRESSURE LOW";
     statusLabel.parentElement.classList.toggle("is-powered", bladderActive);
+    updateHudChallenge(hearthsFed);
   }
 
   function updateHearthTemperatureCards(connected) {
@@ -1098,11 +1148,39 @@
     bladderState.textContent = bladderActive ? "PRESSURIZED" : "DEFLATED";
     bladderDescription.textContent = bladderActive
       ? independentBellows()
-        ? `Output primed · control each bellows below`
+        ? "Output primed · control each bellows below"
         : `Output connected to ${bellowsDescription}`
       : `Output disconnected from ${bellowsDescription}`;
     feedTarget.textContent = bellowsCount > 1 ? `${bellowsCount} BELLOWS` : "BELLOWS";
     updateBellowsControls();
+    updateHudPressure();
+  }
+
+  function updateHudPressure() {
+    const totalBellows = sourceCells().length;
+    const flowingBellows = activeSourceCells().length;
+    const openValves = bellowsStates.filter(Boolean).length;
+    if (!bladderActive) {
+      hudPressureValue.textContent = "DEFLATED";
+      hudPressureDetail.textContent = independentBellows() && openValves
+        ? `Reservoir empty · ${openValves} valve${openValves === 1 ? "" : "s"} open`
+        : "The reservoir is empty; no air is reaching the mechanism.";
+    } else if (independentBellows()) {
+      hudPressureValue.textContent = flowingBellows
+        ? `${flowingBellows} / ${totalBellows} FLOWING`
+        : "CHARGED · VALVES CLOSED";
+      hudPressureDetail.textContent = flowingBellows
+        ? `${flowingBellows} of ${totalBellows} bellows carrying air`
+        : "Open a bellows valve to feed its pressure route.";
+    } else {
+      hudPressureValue.textContent = "PRESSURIZED";
+      hudPressureDetail.textContent = `${totalBellows} bellows supplied from the shared air bladder.`;
+    }
+
+    hudPressureTrack.setAttribute("aria-valuemax", String(totalBellows));
+    hudPressureTrack.setAttribute("aria-valuenow", String(flowingBellows));
+    hudPressureTrack.setAttribute("aria-valuetext", `${flowingBellows} of ${totalBellows} bellows receiving pressure`);
+    hudPressureFill.style.width = `${(flowingBellows / totalBellows) * 100}%`;
   }
 
   function renderBellowsControls() {
@@ -1269,6 +1347,10 @@
       levelList.append(button);
     });
     campaignProgress.textContent = `${completed.size} / ${LEVELS.length} RESTORED`;
+    hudCampaignTrack.setAttribute("aria-valuemax", String(LEVELS.length));
+    hudCampaignTrack.setAttribute("aria-valuenow", String(completed.size));
+    hudCampaignTrack.setAttribute("aria-valuetext", `${completed.size} of ${LEVELS.length} chambers restored`);
+    hudCampaignFill.style.width = `${(completed.size / LEVELS.length) * 100}%`;
     renderMenuLevels();
   }
 
@@ -1379,6 +1461,7 @@
     seconds = 0;
     chamberIndex.textContent = String(index + 1).padStart(2, "0");
     chamberName.textContent = LEVELS[index].name;
+    hudLevelCounter.textContent = `${String(index + 1).padStart(2, "0")} / ${String(LEVELS.length).padStart(2, "0")}`;
     boardDestinations.textContent = targetCells().length > 1 ? "HEARTHS" : "HEARTH";
     legendDestinations.textContent = targetCells().length > 1 ? "HEARTHS" : "HEARTH";
     temperatureLabel.textContent = independentHearthTemperatures()
