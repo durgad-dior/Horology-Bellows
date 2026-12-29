@@ -650,11 +650,32 @@
     if (LEVELS[currentLevel].finalMechanism) {
       hudChallengeTitle.textContent = finalStageLabel.textContent.replace(/^STAGE \d+ \/ \d+ · /, "");
       const nextCoilIndex = mainspringStates.findIndex((state) => !state.slipped);
-      hudChallengeDetail.textContent = nextCoilIndex >= 0
-        ? `${finalStageCopy.textContent} Coil ${nextCoilIndex + 1} slips in ${mainspringStates[nextCoilIndex].secondsUntilSlip}s.`
-        : everyHearthAtTarget()
-          ? `${finalStageCopy.textContent} Hold progress: ${holdCount.textContent}.`
-          : finalStageCopy.textContent;
+      const slippedCoils = mainspringStates
+        .map((state, index) => state.slipped ? index + 1 : null)
+        .filter((index) => index !== null);
+      if (!bladderActive) {
+        hudChallengeDetail.textContent = nextCoilIndex >= 0
+          ? `Prime the reservoir; coil ${nextCoilIndex + 1} slips in ${mainspringStates[nextCoilIndex].secondsUntilSlip}s.`
+          : "Prime the reservoir to start the pressure routes.";
+      } else if (bellowsUsed.some((used) => !used)) {
+        const engagedCount = bellowsUsed.filter(Boolean).length;
+        hudChallengeDetail.textContent = `${engagedCount} of ${bellowsUsed.length} bellows engaged. Open the remaining valve${bellowsUsed.length - engagedCount === 1 ? "" : "s"}.`;
+      } else if (!finalRoutesEstablished) {
+        hudChallengeDetail.textContent = `${hearthsFed} of ${totalHearths} hearth routes flowing. Align both linked gear trains.`;
+      } else if (!allMainspringCoilsSlipped()) {
+        const slippedDetail = slippedCoils.length ? `Coil ${slippedCoils.join(" and ")} slipped; re-align its train. ` : "";
+        hudChallengeDetail.textContent = `${slippedDetail}Coil ${nextCoilIndex + 1} slips in ${mainspringStates[nextCoilIndex].secondsUntilSlip}s.`;
+      } else if (!allPressureGearsAligned()) {
+        hudChallengeDetail.textContent = "Both coils slipped. Re-align both linked gear trains.";
+      } else if (!everyHearthAtTarget()) {
+        const temperatures = hearthTemperatures.map((value, index) => {
+          const range = hearthTemperatureRange(index);
+          return `H${index + 1} ${Math.round(value)}°C (${range.min}-${range.max}°C)`;
+        }).join(" · ");
+        hudChallengeDetail.textContent = `${temperatures}. Pulse the valves to balance both ranges.`;
+      } else {
+        hudChallengeDetail.textContent = `Both safe ranges met · hold progress ${holdCount.textContent}.`;
+      }
       return;
     }
 
@@ -979,7 +1000,9 @@
         : hearthsFed > 0
           ? `${hearthsFed}/${totalHearths} HEARTHS FED`
         : bladderActive
-          ? "AIRFLOW ACTIVE"
+          ? independentBellows() && !bellowsStates.some(Boolean)
+            ? "BELLOWS CLOSED"
+            : "AIRFLOW ACTIVE"
           : temperature > AMBIENT_TEMPERATURE
             ? "HEARTH COOLING"
             : "PRESSURE LOW";

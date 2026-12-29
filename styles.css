@@ -132,35 +132,35 @@ h1 em { color: var(--brass-light); font-weight: 500; }
 .hud-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .95fr) minmax(0, 1.25fr) minmax(0, .95fr); gap: 8px; align-items: stretch; }
 .hud-card { min-width: 0; padding: 11px; border: 1px solid rgba(187, 146, 83, .2); background: linear-gradient(145deg, rgba(187, 146, 83, .055), rgba(7, 8, 7, .52)); }
 .hud-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
-.hud-card-heading strong { color: #c4a26b; font: 8px var(--mono); letter-spacing: .04em; text-align: right; }
+.hud-card-heading strong { color: #c4a26b; font: 9px var(--mono); letter-spacing: .04em; text-align: right; }
 .hud-level-card .chamber-heading { margin-top: 10px; }
 .hud-level-card .chamber-heading h2 { margin: 0; font-size: 15px; }
 .hud-level-counter { white-space: nowrap; }
 .hud-pressure-value { display: block; margin-top: 11px; color: #e0ad68; font: 500 16px var(--serif); }
-.hud-pressure-detail { min-height: 31px; margin: 4px 0 0; color: #a89572; font-size: 10px; line-height: 1.5; }
+.hud-pressure-detail { min-height: 31px; margin: 4px 0 0; color: #a89572; font-size: 11px; line-height: 1.5; }
 .hud-pressure-track, .hud-campaign-track { height: 6px; overflow: hidden; border: 1px solid rgba(187, 146, 83, .26); background: #17140f; }
 .hud-pressure-track { margin-top: 9px; }
 .hud-pressure-fill, .hud-campaign-fill { width: 0; height: 100%; display: block; background: linear-gradient(90deg, #96502e, #dda15d); box-shadow: 0 0 7px rgba(225, 133, 59, .35); transition: width .3s ease; }
-.hud-pressure-card .live-status { margin-top: 10px; font-size: 8px; }
+.hud-pressure-card .live-status { margin-top: 10px; font-size: 9px; }
 .hud-temperature-card { padding: 7px; }
 .hud-temperature-card .temperature-panel { height: 100%; margin: 0; padding: 7px; background: rgba(8, 8, 7, .18); }
-.hud-temperature-card .temperature-heading .micro-label { font-size: 8px; }
-.hud-temperature-card .temperature-footer { font-size: 8px; }
-.hud-temperature-card .hold-progress-label { font-size: 8px; }
-.hud-temperature-card .hearth-temperature-heading { font-size: 8px; }
+.hud-temperature-card .temperature-heading .micro-label { font-size: 9px; }
+.hud-temperature-card .temperature-footer { font-size: 9px; }
+.hud-temperature-card .hold-progress-label { font-size: 9px; }
+.hud-temperature-card .hearth-temperature-heading { font-size: 9px; }
 .hud-temperature-card .hearth-temperature-requirement,
-.hud-temperature-card .hearth-temperature-state { font-size: 7px; }
+.hud-temperature-card .hearth-temperature-state { font-size: 9px; }
 .hud-campaign-card { display: flex; flex-direction: column; justify-content: center; gap: 12px; }
 .hud-campaign-card .hud-card-heading { align-items: flex-start; flex-direction: column; gap: 7px; }
 .hud-campaign-card .hud-card-heading strong { color: #e0ad68; font: 500 18px var(--serif); text-align: left; }
 .hud-campaign-track { width: 100%; }
 .hud-campaign-fill { background: linear-gradient(90deg, #7d613d, #d6ad6f); }
-.hud-campaign-note { margin: 0; color: #8d7958; font-size: 10px; line-height: 1.5; }
+.hud-campaign-note { margin: 0; color: #8d7958; font-size: 11px; line-height: 1.5; }
 .hud-briefing { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 8px; margin-top: 8px; }
 .hud-briefing-card { min-width: 0; padding: 10px 12px; border: 1px solid rgba(187, 146, 83, .17); background: rgba(7, 8, 7, .42); }
-.hud-briefing-card .objective-copy { margin-top: 5px; font-size: 11px; line-height: 1.55; }
+.hud-briefing-card .objective-copy { margin-top: 5px; font-size: 12px; line-height: 1.55; }
 .hud-challenge-card strong { display: block; margin-top: 5px; color: #d7b87d; font: 500 14px var(--serif); }
-.hud-challenge-detail { margin: 4px 0 0; color: #a89572; font-size: 10px; line-height: 1.5; }
+.hud-challenge-detail { margin: 4px 0 0; color: #a89572; font-size: 11px; line-height: 1.5; }
 
 .workbench, .side-panel {
   position: relative;
@@ -949,9 +949,9 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
   .hud-level-card .chamber-heading { gap: 8px; }
   .hud-level-card .chamber-index { width: 36px; height: 36px; flex-basis: 36px; font-size: 17px; }
   .hud-level-card .chamber-heading h2 { font-size: 13px; line-height: 1.25; }
-  .hud-card-heading strong { font-size: 7px; }
+  .hud-card-heading strong { font-size: 9px; }
   .hud-pressure-value { font-size: 14px; }
-  .hud-pressure-detail, .hud-campaign-note, .hud-challenge-detail { font-size: 9px; }
+  .hud-pressure-detail, .hud-campaign-note, .hud-challenge-detail { font-size: 10px; }
   .workbench { padding: 17px 12px 14px; }
   .bench-top { margin-bottom: 15px; }
   .workbench-heading h2 { font-size: 14px; }
