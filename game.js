@@ -99,6 +99,7 @@
   const soundButton = document.querySelector("#sound-button");
   const soundLabel = document.querySelector("#sound-label");
   const instructionsButton = document.querySelector("#instructions-button");
+  const gameInstructionsButton = document.querySelector("#game-instructions-button");
   const instructionsDialog = document.querySelector("#instructions-dialog");
   const instructionsClose = document.querySelector("#instructions-close");
   const instructionsDone = document.querySelector("#instructions-done");
@@ -489,6 +490,7 @@
     if (event.target === storyDialog) storyDialog.close();
   });
   instructionsButton.addEventListener("click", () => instructionsDialog.showModal());
+  gameInstructionsButton.addEventListener("click", () => instructionsDialog.showModal());
   instructionsClose.addEventListener("click", () => instructionsDialog.close());
   instructionsDone.addEventListener("click", () => instructionsDialog.close());
   instructionsDialog.addEventListener("click", (event) => {
