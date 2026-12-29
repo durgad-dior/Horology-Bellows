@@ -110,7 +110,7 @@
         <aside class="side-panel" aria-label="Puzzle controls and progress">
           <div class="panel-section">
             <p class="micro-label">THE OBJECTIVE</p>
-            <p class="objective-copy">Activate the <strong>air bladder</strong>, then align the ports to carry bellows pressure through the gears to the linked <strong>hearth</strong>.</p>
+            <p class="objective-copy">Activate the <strong>air bladder</strong>, align the ports to feed the <strong>hearth</strong>, then keep airflow steady until it reaches 75°C.</p>
           </div>
 
           <button class="bladder-control" id="bladder-button" type="button" aria-pressed="false" aria-label="Air bladder inactive. Activate pressure.">
@@ -129,6 +129,21 @@
             <span class="feed-target">BELLOWS</span>
           </div>
 
+          <section class="temperature-panel" id="temperature-panel" aria-label="Hearth temperature">
+            <div class="temperature-heading">
+              <span class="micro-label">HEARTH TEMPERATURE</span>
+              <strong id="temperature-value">20°C</strong>
+            </div>
+            <div class="temperature-track" id="temperature-meter" role="meter" aria-label="Hearth temperature" aria-valuemin="20" aria-valuemax="100" aria-valuenow="20" aria-valuetext="20 degrees Celsius, cold">
+              <span class="temperature-fill" id="temperature-fill"></span>
+              <span class="temperature-target" aria-hidden="true"></span>
+            </div>
+            <div class="temperature-footer">
+              <span id="temperature-status">COLD</span>
+              <span>75°C TO RESTORE</span>
+            </div>
+          </section>
+
           <div class="stats-row" aria-label="Current puzzle statistics">
             <div class="stat"><span class="micro-label">TURNS</span><strong id="move-count">00</strong></div>
             <div class="stat"><span class="micro-label">ELAPSED</span><strong id="elapsed-time">00:00</strong></div>
@@ -143,7 +158,7 @@
             </button>
           </div>
 
-          <p class="message" id="game-message" aria-live="polite">The forge is cooling. Activate the air bladder, then guide pressure to the hearth.</p>
+          <p class="message" id="game-message" aria-live="polite">Activate the air bladder, route pressure to the hearth, and keep it flowing until it reaches 75°C.</p>
 
           <div class="campaign">
             <div class="campaign-heading">
@@ -213,7 +228,7 @@
             <article class="guide-item">
               <span class="guide-index">04 · HEAT</span>
               <h3>Hearth temperature</h3>
-              <p>A hearth stays cold without airflow. Complete the route to deliver hot air and bring that chamber back to life.</p>
+              <p>A hearth warms only when a complete route delivers hot air. Keep airflow steady until it reaches 75°C; interrupted pressure lets it cool.</p>
             </article>
             <article class="guide-item guide-item-wide">
               <span class="guide-index">05 · STORED ENERGY</span>

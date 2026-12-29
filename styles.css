@@ -416,6 +416,18 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 .bladder-control[aria-pressed="true"] + .bladder-feed .feed-pipe span { width: 100%; }
 .bladder-control[aria-pressed="true"] + .bladder-feed .feed-pipe span::after { content: ""; width: 18px; height: 100%; display: block; background: linear-gradient(90deg, transparent, rgba(255, 215, 151, .95), transparent); animation: pressure-pulse 1.4s linear infinite; }
 
+.temperature-panel { margin-top: 9px; padding: 10px 11px 9px; border: 1px solid rgba(187, 146, 83, .16); background: linear-gradient(145deg, rgba(187, 146, 83, .04), rgba(8, 8, 7, .32)); transition: border-color .25s ease, box-shadow .25s ease; }
+.temperature-heading, .temperature-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.temperature-heading strong { color: #a48a61; font: 500 17px var(--serif); transition: color .25s ease; }
+.temperature-track { height: 12px; position: relative; overflow: visible; margin: 9px 0 8px; border: 1px solid rgba(187, 146, 83, .3); background: linear-gradient(90deg, #211c16, #14120f); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .7); }
+.temperature-fill { width: 0; height: 100%; display: block; position: relative; background: linear-gradient(90deg, #81402d, #be6937 65%, #e1a653); box-shadow: 0 0 7px rgba(195, 91, 40, .32); transition: width .45s ease; }
+.temperature-target { width: 1px; height: 17px; position: absolute; z-index: 1; top: -3px; left: 68.75%; border-left: 1px dashed rgba(230, 202, 149, .8); }
+.temperature-footer { color: #7e6a4b; font: 8px var(--mono); letter-spacing: .07em; }
+.temperature-panel.is-heating { border-color: rgba(191, 107, 54, .38); }
+.temperature-panel.is-heating .temperature-heading strong { color: #d1844c; }
+.temperature-panel.is-hot { border-color: rgba(224, 160, 81, .65); box-shadow: 0 0 13px rgba(201, 111, 47, .12), inset 0 0 14px rgba(201, 111, 47, .08); }
+.temperature-panel.is-hot .temperature-heading strong, .temperature-panel.is-hot .temperature-footer span:first-child { color: #e8ad64; }
+
 .stats-row { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .stat + .stat { padding-left: 18px; border-left: 1px solid var(--line); }
 .stat strong { display: block; margin-top: 6px; color: var(--brass-light); font: 500 23px var(--serif); }

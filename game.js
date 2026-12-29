@@ -72,6 +72,11 @@
     tee: [0, 1, 3],
     cross: [0, 1, 2, 3],
   };
+  const AMBIENT_TEMPERATURE = 20;
+  const MAX_TEMPERATURE = 100;
+  const HEARTH_TEMPERATURE_TARGET = 75;
+  const HEATING_RATE = 8;
+  const COOLING_RATE = 2;
   const PORT_CLASSES = ["north", "east", "south", "west"];
   const board = document.querySelector("#board");
   const chamberIndex = document.querySelector("#chamber-index");
@@ -83,6 +88,11 @@
   const bladderButton = document.querySelector("#bladder-button");
   const bladderState = document.querySelector("#bladder-state");
   const bladderDescription = document.querySelector(".bladder-description");
+  const temperaturePanel = document.querySelector("#temperature-panel");
+  const temperatureMeter = document.querySelector("#temperature-meter");
+  const temperatureFill = document.querySelector("#temperature-fill");
+  const temperatureValue = document.querySelector("#temperature-value");
+  const temperatureStatus = document.querySelector("#temperature-status");
   const campaignProgress = document.querySelector("#campaign-progress");
   const levelList = document.querySelector("#level-list");
   const resetButton = document.querySelector("#reset-button");
@@ -118,6 +128,7 @@
   let introductionSeen = false;
   let bladderActive = false;
   let selectedGear = null;
+  let temperature = AMBIENT_TEMPERATURE;
 
   function playTone(frequency, duration = 0.08) {
     if (!soundEnabled) return;
@@ -287,9 +298,10 @@
     }
 
     board.replaceChildren(...cells);
-    const solved = bladderActive && connected.has(key(LEVELS[currentLevel].target[0], LEVELS[currentLevel].target[1]));
-    updateStatus(solved);
-    if (solved) completeLevel();
+    const hearthReached = connected.has(key(LEVELS[currentLevel].target[0], LEVELS[currentLevel].target[1]));
+    updateStatus(hearthReached);
+    updateTemperature(hearthReached);
+    if (hearthReached && temperature >= HEARTH_TEMPERATURE_TARGET) completeLevel();
   }
 
   function selectGear(piece) {
@@ -324,7 +336,9 @@
       const connectedGears = connected.size - 1 - (reachedHearth ? 1 : 0);
       const flowMessage = !bladderActive
         ? "Activate the air bladder to test the pressure path."
-        : connectedGears > 0
+        : reachedHearth
+          ? `Pressure reaches the hearth at ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+          : connectedGears > 0
           ? `Pressure reaches ${connectedGears} gear${connectedGears === 1 ? "" : "s"}; continue to the hearth.`
           : "No gear is receiving pressure yet; check the neighboring ports.";
       gameMessage.textContent = `${piece.type} gear at row ${piece.row + 1}, column ${piece.col + 1} turned ${direction}. ${flowMessage}`;
@@ -333,8 +347,38 @@
   }
 
   function updateStatus(solved) {
-    statusLabel.textContent = solved ? "HEARTH WARM" : bladderActive ? "AIRFLOW ACTIVE" : "PRESSURE LOW";
+    statusLabel.textContent = completed.has(currentLevel)
+      ? "FORGE RESTORED"
+      : solved
+        ? temperature >= HEARTH_TEMPERATURE_TARGET ? "HEARTH WARM" : "HEARTH HEATING"
+        : bladderActive
+          ? "AIRFLOW ACTIVE"
+          : temperature > AMBIENT_TEMPERATURE
+            ? "HEARTH COOLING"
+            : "PRESSURE LOW";
     statusLabel.parentElement.classList.toggle("is-powered", bladderActive);
+  }
+
+  function updateTemperature(hearthReached) {
+    const roundedTemperature = Math.round(temperature);
+    const fillPercent = Math.max(0, Math.min(100,
+      ((temperature - AMBIENT_TEMPERATURE) / (MAX_TEMPERATURE - AMBIENT_TEMPERATURE)) * 100,
+    ));
+    const state = completed.has(currentLevel)
+      ? "stable"
+      : hearthReached
+        ? temperature >= HEARTH_TEMPERATURE_TARGET ? "target reached" : "heating"
+        : temperature > AMBIENT_TEMPERATURE
+          ? "cooling"
+          : "cold";
+
+    temperatureValue.textContent = `${roundedTemperature}°C`;
+    temperatureFill.style.width = `${fillPercent}%`;
+    temperatureMeter.setAttribute("aria-valuenow", String(roundedTemperature));
+    temperatureMeter.setAttribute("aria-valuetext", `${roundedTemperature} degrees Celsius, ${state}`);
+    temperatureStatus.textContent = state.toUpperCase();
+    temperaturePanel.classList.toggle("is-heating", hearthReached && temperature < HEARTH_TEMPERATURE_TARGET);
+    temperaturePanel.classList.toggle("is-hot", temperature >= HEARTH_TEMPERATURE_TARGET);
   }
 
   function updateBladder() {
@@ -354,12 +398,16 @@
     renderBoard();
     if (!completed.has(currentLevel)) {
       const connected = connectedCells();
-      const connectedGears = connected.size - 1;
+      const target = LEVELS[currentLevel].target;
+      const reachedHearth = connected.has(key(target[0], target[1]));
+      const connectedGears = connected.size - 1 - (reachedHearth ? 1 : 0);
       gameMessage.textContent = bladderActive
-        ? connectedGears > 0
-          ? `Air bladder pressurized. Its output reaches the bellows and feeds ${connectedGears} gear${connectedGears === 1 ? "" : "s"}.`
-          : "Air bladder pressurized. Its output is feeding the bellows; align ports to carry pressure onward."
-        : "Air bladder deflated. Its output to the bellows is disconnected; airflow has stopped.";
+        ? reachedHearth
+          ? `Bellows are heating the hearth to ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+          : connectedGears > 0
+            ? `Air bladder pressurized. Its output reaches the bellows and feeds ${connectedGears} gear${connectedGears === 1 ? "" : "s"}.`
+            : "Air bladder pressurized. Its output is feeding the bellows; align ports to carry pressure onward."
+        : "Air bladder deflated. Its output is disconnected; the hearth will cool gradually.";
       gameMessage.className = "message is-interaction";
     }
   }
@@ -450,7 +498,16 @@
     timer = window.setInterval(() => {
       if (completed.has(currentLevel)) return;
       seconds += 1;
+      const connected = connectedCells();
+      const target = LEVELS[currentLevel].target;
+      const hearthReached = connected.has(key(target[0], target[1]));
+      temperature = hearthReached
+        ? Math.min(MAX_TEMPERATURE, temperature + HEATING_RATE)
+        : Math.max(AMBIENT_TEMPERATURE, temperature - COOLING_RATE);
       updateStats();
+      updateTemperature(hearthReached);
+      updateStatus(hearthReached);
+      if (hearthReached && temperature >= HEARTH_TEMPERATURE_TARGET) completeLevel();
     }, 1000);
   }
 
@@ -458,6 +515,7 @@
     currentLevel = index;
     bladderActive = completed.has(index);
     selectedGear = null;
+    temperature = completed.has(index) ? HEARTH_TEMPERATURE_TARGET : AMBIENT_TEMPERATURE;
     pieces = LEVELS[index].pieces.map((piece) => ({
       ...piece,
       rotation: completed.has(index) ? piece.solution : piece.rotation,
@@ -468,7 +526,7 @@
     chamberName.textContent = LEVELS[index].name;
     gameMessage.textContent = completed.has(index)
       ? "This hearth is restored."
-      : "The forge is cooling. Activate the air bladder, then guide pressure to the hearth.";
+      : `Activate the air bladder, route pressure to the hearth, and keep it flowing until ${HEARTH_TEMPERATURE_TARGET}°C.`;
     gameMessage.className = "message";
     nextButton.hidden = true;
     updateStats();
@@ -499,7 +557,13 @@
     });
 
     if (!piece) {
-      gameMessage.textContent = "The gears are aligned. Check the power path.";
+      const target = LEVELS[currentLevel].target;
+      const hearthReached = connectedCells().has(key(target[0], target[1]));
+      gameMessage.textContent = hearthReached
+        ? `Airflow is reaching the hearth at ${Math.round(temperature)}°C. Keep pressure steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+        : bladderActive
+          ? "Gears are aligned, but pressure is not reaching the hearth. Check the connected path."
+          : "Gears are aligned. Activate the air bladder to test the pressure path.";
       gameMessage.className = "message is-hint";
       return;
     }
