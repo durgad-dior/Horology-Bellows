@@ -99,6 +99,37 @@
         { row: 3, col: 3, type: "straight", rotation: 3, solution: 0, size: "small", path: true },
       ],
     },
+    {
+      name: "The Slipping Mainspring",
+      intro: "Two tensioned coils creep along the linked gear trains. Each coil gives a clear warning before it slips the train once, then relaxes out of the mechanism.",
+      objective: "Align both pressure routes and watch the coil monitor. Each countdown names the next gear; when a coil slips, its linked train turns together. Re-align both routes and hold 75°C for 3 seconds.",
+      startMessage: "Watch each coil's countdown and marked gear. A warning pulse means a slip is near; after a train slips, use Hint to re-align it. Keep both hearths supplied.",
+      completionMessage: "SUCCESS! Both slipping coils were managed and pressure held steady to the hearths.",
+      source: [0, 2],
+      targets: [[4, 1], [4, 3]],
+      sourceDirection: 2,
+      targetDirection: 0,
+      holdDurationSeconds: 3,
+      gearLinks: [
+        [[1, 1], [2, 1]],
+        [[2, 1], [3, 1]],
+        [[1, 3], [2, 3]],
+        [[2, 3], [3, 3]],
+      ],
+      mainspringCoils: [
+        { path: [[1, 1], [2, 1], [3, 1]], intervalSeconds: 9, direction: -1 },
+        { path: [[1, 3], [2, 3], [3, 3]], intervalSeconds: 13, direction: 1 },
+      ],
+      pieces: [
+        { row: 1, col: 2, type: "tee", rotation: 3, solution: 0, path: true },
+        { row: 1, col: 1, type: "elbow", rotation: 0, solution: 1, size: "large", path: true },
+        { row: 2, col: 1, type: "straight", rotation: 1, solution: 0, size: "medium", path: true },
+        { row: 3, col: 1, type: "straight", rotation: 3, solution: 0, size: "small", path: true },
+        { row: 1, col: 3, type: "elbow", rotation: 1, solution: 2, size: "large", path: true },
+        { row: 2, col: 3, type: "straight", rotation: 1, solution: 0, size: "medium", path: true },
+        { row: 3, col: 3, type: "straight", rotation: 3, solution: 0, size: "small", path: true },
+      ],
+    },
   ];
 
   const BASE_PORTS = {
@@ -121,6 +152,9 @@
   const chamberIndex = document.querySelector("#chamber-index");
   const chamberName = document.querySelector("#chamber-name");
   const objectiveCopy = document.querySelector("#objective-copy");
+  const mainspringPanel = document.querySelector("#mainspring-panel");
+  const mainspringSummary = document.querySelector("#mainspring-summary");
+  const mainspringList = document.querySelector("#mainspring-list");
   const statusLabel = document.querySelector("#status-label");
   const moveCount = document.querySelector("#move-count");
   const elapsedTime = document.querySelector("#elapsed-time");
@@ -180,6 +214,7 @@
   let selectedGear = null;
   let temperature = AMBIENT_TEMPERATURE;
   let hearthTemperatures = [];
+  let mainspringStates = [];
   let holdSeconds = 0;
   let holdStartedAt = null;
 
@@ -231,6 +266,116 @@
 
   function sourceCells(level = LEVELS[currentLevel]) {
     return level.sources || [level.source];
+  }
+
+  function mainspringCoils() {
+    return LEVELS[currentLevel].mainspringCoils || [];
+  }
+
+  function mainspringCoilAt(row, col) {
+    return mainspringCoils().findIndex((coil, index) => {
+      const state = mainspringStates[index];
+      if (!state) return false;
+      const [coilRow, coilCol] = coil.path[state.pathIndex];
+      return coilRow === row && coilCol === col;
+    });
+  }
+
+  function advanceMainspringCoils() {
+    const slips = [];
+    mainspringCoils().forEach((coil, index) => {
+      const state = mainspringStates[index];
+      if (state.slipped) return;
+      state.secondsUntilSlip -= 1;
+      if (state.secondsUntilSlip > 0) return;
+
+      const [row, col] = coil.path[state.pathIndex];
+      const piece = pieceAt(row, col);
+      if (!piece) throw new Error(`Mainspring coil ${index + 1} has no gear at row ${row + 1}, column ${col + 1}.`);
+      coupledGearRotations(piece, coil.direction).forEach(({ gear, amount }) => {
+        gear.rotation = (gear.rotation + amount + 4) % 4;
+        gear.turnAnimation = amount;
+      });
+
+      state.slippedAt = [row, col];
+      state.pathIndex = Math.min(state.pathIndex + 1, coil.path.length - 1);
+      state.slipped = true;
+      state.moving = true;
+      slips.push({
+        index,
+        row,
+        col,
+        gearLabel: `${piece.size ? `${piece.size} ` : ""}${piece.type} gear`,
+        direction: coil.direction > 0 ? "clockwise" : "counterclockwise",
+      });
+      playTone(115 + index * 35, 0.14);
+    });
+    return slips;
+  }
+
+  function updateMainspringStatus() {
+    const coils = mainspringCoils();
+    mainspringPanel.hidden = coils.length === 0;
+    if (!coils.length) {
+      mainspringList.replaceChildren();
+      mainspringSummary.textContent = "COILS IDLE";
+      return;
+    }
+
+    const tensionedCount = mainspringStates.filter((state) => !state.slipped).length;
+    mainspringSummary.textContent = tensionedCount
+      ? `${tensionedCount} TENSIONED`
+      : "COILS SLIPPED";
+    const cards = coils.map((coil, index) => {
+      const state = mainspringStates[index];
+      const [targetRow, targetCol] = coil.path[state.pathIndex];
+      const targetGear = pieceAt(targetRow, targetCol);
+      const [slippedRow, slippedCol] = state.slippedAt || [];
+      const slippedGear = state.slippedAt ? pieceAt(slippedRow, slippedCol) : null;
+      const status = state.slipped
+        ? "SLIPPED · TRAIN SHIFTED"
+        : state.secondsUntilSlip <= 3
+          ? `SLIP SOON · ${state.secondsUntilSlip} SEC`
+          : `TENSIONED · ${state.secondsUntilSlip} SEC`;
+      const card = document.createElement("div");
+      card.className = `mainspring-card${state.slipped ? " is-slipped" : state.secondsUntilSlip <= 3 ? " is-warning" : ""}`;
+      const heading = document.createElement("div");
+      heading.className = "mainspring-card-heading";
+      const label = document.createElement("span");
+      label.textContent = `COIL ${index + 1}`;
+      const condition = document.createElement("strong");
+      condition.textContent = status;
+      heading.append(label, condition);
+
+      const track = document.createElement("div");
+      track.className = "mainspring-track";
+      track.setAttribute("role", "progressbar");
+      track.setAttribute("aria-label", `Mainspring coil ${index + 1} slip countdown`);
+      track.setAttribute("aria-valuemin", "0");
+      track.setAttribute("aria-valuemax", String(coil.intervalSeconds));
+      const elapsed = state.slipped ? coil.intervalSeconds : coil.intervalSeconds - state.secondsUntilSlip;
+      track.setAttribute("aria-valuenow", String(elapsed));
+      track.setAttribute("aria-valuetext", state.slipped
+        ? "Coil slipped and is resting"
+        : `${state.secondsUntilSlip} seconds until ${targetGear.size || ""} gear at row ${targetRow + 1}, column ${targetCol + 1} slips ${coil.direction > 0 ? "clockwise" : "counterclockwise"}`);
+      const fill = document.createElement("span");
+      fill.className = "mainspring-track-fill";
+      fill.style.width = `${(elapsed / coil.intervalSeconds) * 100}%`;
+      track.append(fill);
+
+      const detail = document.createElement("span");
+      detail.className = "mainspring-card-detail";
+      detail.textContent = state.slipped
+        ? `Slipped ${slippedGear.size || slippedGear.type} gear at row ${slippedRow + 1}, column ${slippedCol + 1}; coil is resting at row ${targetRow + 1}, column ${targetCol + 1}.`
+        : `Next slip: ${targetGear.size ? `${targetGear.size} ` : ""}${targetGear.type} gear · ${coil.direction > 0 ? "clockwise" : "counterclockwise"} · row ${targetRow + 1}, column ${targetCol + 1}`;
+      card.append(heading, track, detail);
+      return card;
+    });
+    mainspringList.replaceChildren(...cards);
+    mainspringStates.forEach((state, index) => {
+      const marker = board.querySelector(`.mainspring-coil[data-coil-index="${index}"]`);
+      if (marker) marker.classList.toggle("is-warning", !state.slipped && state.secondsUntilSlip <= 3);
+    });
   }
 
   function independentHearthTemperatures() {
@@ -443,6 +588,22 @@
           cell.append(badge);
         }
 
+        const coilIndex = mainspringCoilAt(row, col);
+        if (coilIndex >= 0) {
+          const state = mainspringStates[coilIndex];
+          cell.classList.add("is-coil-target");
+          const marker = document.createElement("span");
+          marker.className = `mainspring-coil${state.slipped ? " is-slack" : ""}${state.moving ? " is-moving" : ""}${!state.slipped && state.secondsUntilSlip <= 3 ? " is-warning" : ""}`;
+          marker.dataset.coilIndex = String(coilIndex);
+          marker.setAttribute("aria-hidden", "true");
+          const winding = document.createElement("span");
+          winding.className = "mainspring-winding";
+          const springCore = document.createElement("span");
+          springCore.className = "mainspring-core";
+          marker.append(winding, springCore);
+          cell.append(marker);
+        }
+
         cells.push(cell);
       }
     }
@@ -451,11 +612,15 @@
     pieces.forEach((piece) => {
       piece.turnAnimation = 0;
     });
+    mainspringStates.forEach((state) => {
+      state.moving = false;
+    });
     const hearthCount = connectedHearthCount(connected);
     const allHearthsReached = hearthCount === targetCells().length;
     refreshHoldProgress(allHearthsReached && everyHearthAtTarget());
     updateStatus(hearthCount);
     updateTemperature(hearthCount, connected);
+    updateMainspringStatus();
     if (!requiredHoldSeconds() && allHearthsReached && everyHearthAtTarget()) completeLevel();
   }
 
@@ -792,6 +957,7 @@
     timer = window.setInterval(() => {
       if (completed.has(currentLevel)) return;
       seconds += 1;
+      const slips = advanceMainspringCoils();
       const connected = connectedCells();
       const hearthsFed = connectedHearthCount(connected);
       const allHearthsReached = hearthsFed === targetCells().length;
@@ -815,6 +981,20 @@
       updateStats();
       updateTemperature(hearthsFed, connected);
       updateStatus(hearthsFed);
+      updateMainspringStatus();
+      if (slips.length) {
+        const focusedGear = document.activeElement.classList.contains("gear-button")
+          ? {
+            row: Number(document.activeElement.dataset.row),
+            col: Number(document.activeElement.dataset.col),
+          }
+          : null;
+        renderBoard();
+        if (focusedGear) {
+          const nextFocus = board.querySelector(`[data-row="${focusedGear.row}"][data-col="${focusedGear.col}"]`);
+          if (nextFocus) nextFocus.focus();
+        }
+      }
       if (allHearthsReached && everyHearthAtTarget()) {
         if (holdDuration && !wasHolding) {
           gameMessage.textContent = independentHearthTemperatures()
@@ -823,6 +1003,12 @@
           gameMessage.className = "message is-interaction";
         }
         if (holdDuration ? holdSeconds >= holdDuration : true) completeLevel();
+      }
+      if (slips.length && !completed.has(currentLevel)) {
+        gameMessage.textContent = slips.map((slip) => (
+          `Coil ${slip.index + 1} slipped the ${slip.gearLabel} at row ${slip.row + 1}, column ${slip.col + 1} ${slip.direction}; its linked train shifted. Re-align the route.`
+        )).join(" ");
+        gameMessage.className = "message is-interaction";
       }
     }, 1000);
   }
@@ -840,6 +1026,13 @@
     pieces = LEVELS[index].pieces.map((piece) => ({
       ...piece,
       rotation: completed.has(index) ? piece.solution : piece.rotation,
+    }));
+    mainspringStates = mainspringCoils().map((coil) => ({
+      pathIndex: completed.has(index) ? coil.path.length - 1 : 0,
+      secondsUntilSlip: completed.has(index) ? 0 : coil.intervalSeconds,
+      slipped: completed.has(index),
+      slippedAt: completed.has(index) ? coil.path[0] : null,
+      moving: false,
     }));
     moves = 0;
     seconds = 0;
@@ -869,9 +1062,8 @@
           ? `SUCCESS! The hearth held at ${HEARTH_TEMPERATURE_TARGET}°C for ${LEVELS[index].holdDurationSeconds} seconds. Level complete.`
           : "This hearth is restored.")
       : LEVELS[index].holdDurationSeconds
-        ? independentHearthTemperatures()
-          ? LEVELS[index].startMessage
-          : `Activate the bladder, align both gears, and maintain ${HEARTH_TEMPERATURE_TARGET}°C for ${LEVELS[index].holdDurationSeconds} seconds.`
+        ? LEVELS[index].startMessage
+          || `Activate the bladder, align the pressure routes, and maintain ${requiredTemperatureSummary()} for ${LEVELS[index].holdDurationSeconds} seconds.`
         : LEVELS[index].startMessage
           || `Activate the air bladder, route pressure to the hearth, and keep it flowing until ${HEARTH_TEMPERATURE_TARGET}°C.`;
     gameMessage.className = "message";
