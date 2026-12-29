@@ -342,6 +342,15 @@ h1 em { color: var(--brass-light); font-weight: 500; }
 .endpoint.is-target.is-powered { color: #f0ad62; border-color: #d78a4f; box-shadow: inset 0 0 0 3px rgba(187, 146, 83, .12), 0 0 20px rgba(232, 127, 48, .55); }
 .endpoint.is-powered .endpoint-port { background: #d17b43; border-color: #f0c27d; box-shadow: 0 0 9px rgba(232, 127, 48, .65); }
 .endpoint-icon { font: 23px var(--serif); line-height: 1; }
+.bellows-icon { width: 26px; height: 24px; position: relative; display: flex; align-items: center; justify-content: center; }
+.bellows-plate { width: 2px; height: 13px; z-index: 1; border: 1px solid #d5b879; background: linear-gradient(90deg, #66482a, #c59c5e); box-shadow: 0 0 3px rgba(0, 0, 0, .7); }
+.bellows-plate-right { margin-left: -1px; }
+.bellows-folds { width: 13px; height: 11px; background: repeating-linear-gradient(90deg, #d0aa6d 0 2px, #70512f 2px 3px, #382a1b 3px 4px); clip-path: polygon(0 0, 100% 0, 82% 50%, 100% 100%, 0 100%, 18% 50%); transform: scaleX(.78); transform-origin: center; }
+.escapement-wheel { width: 7px; height: 7px; position: absolute; top: 0; right: 2px; border: 1px solid #ddbd7d; border-radius: 50%; background: repeating-conic-gradient(#c5a165 0deg 30deg, #3b2b1b 30deg 60deg); }
+.escapement-pallet { width: 11px; height: 2px; position: absolute; top: 1px; left: 6px; border-radius: 2px; background: #d7b87d; box-shadow: 0 0 3px rgba(0, 0, 0, .8); transform: rotate(-22deg); transform-origin: center; }
+.endpoint.is-source.is-powered .bellows-folds { animation: bellows-cycle 1.15s ease-in-out infinite; }
+.endpoint.is-source.is-powered .escapement-wheel { animation: escapement-turn 2.3s linear infinite; }
+.endpoint.is-source.is-powered .escapement-pallet { animation: pallet-beat 1.15s ease-in-out infinite alternate; }
 .endpoint-label { position: absolute; bottom: -13px; color: var(--muted); font: 7px var(--mono); letter-spacing: .07em; white-space: nowrap; }
 .endpoint-port { width: 10px; height: 10px; position: absolute; z-index: 2; border: 1px solid #d4bd83; border-radius: 50%; background: var(--brass-dark); box-shadow: 0 0 6px rgba(192, 122, 72, .3); }
 .endpoint-port.east { right: -5px; top: calc(50% - 5px); }
@@ -714,6 +723,20 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 
 @keyframes source-pulse {
   to { box-shadow: inset 0 0 0 3px rgba(187, 146, 83, .16), 0 0 21px rgba(221, 118, 50, .58); }
+}
+
+@keyframes bellows-cycle {
+  0%, 100% { transform: scaleX(1); }
+  42%, 58% { transform: scaleX(.55); }
+}
+
+@keyframes escapement-turn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pallet-beat {
+  from { transform: rotate(-24deg); }
+  to { transform: rotate(24deg); }
 }
 
 @media (max-width: 800px) {

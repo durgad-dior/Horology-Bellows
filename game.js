@@ -254,9 +254,23 @@
           if (isConnected) badge.classList.add("is-powered");
           badge.setAttribute("aria-label", endpoint === "source" ? "Bellows pressure source" : "Linked hearth destination");
           const icon = document.createElement("span");
-          icon.className = "endpoint-icon";
+          icon.className = endpoint === "source" ? "endpoint-icon bellows-icon" : "endpoint-icon";
           icon.setAttribute("aria-hidden", "true");
-          icon.textContent = endpoint === "source" ? "≋" : "♨";
+          if (endpoint === "source") {
+            const leftPlate = document.createElement("span");
+            leftPlate.className = "bellows-plate";
+            const folds = document.createElement("span");
+            folds.className = "bellows-folds";
+            const rightPlate = document.createElement("span");
+            rightPlate.className = "bellows-plate bellows-plate-right";
+            const escapement = document.createElement("span");
+            escapement.className = "escapement-wheel";
+            const pallet = document.createElement("span");
+            pallet.className = "escapement-pallet";
+            icon.append(leftPlate, folds, rightPlate, escapement, pallet);
+          } else {
+            icon.textContent = "♨";
+          }
           const label = document.createElement("span");
           label.className = "endpoint-label";
           label.textContent = endpoint === "source" ? "BELLOWS" : "HEARTH";
