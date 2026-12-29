@@ -49,21 +49,25 @@
       ],
     },
     {
-      name: "The Last Ember",
-      source: [0, 3],
-      target: [4, 1],
-      sourceDirection: 2,
-      targetDirection: 0,
+      name: "The Burning Forge",
+      intro: "Two bellows feed separate routes through the forge. Each hearth has its own temperature; keep pressure flowing to both until every hearth reaches its target.",
+      objective: "The air bladder drives both bellows. Align each route to its hearth and keep every pressure path active until each hearth reaches 75°C. A broken route cools that hearth.",
+      startMessage: "Pressurize the bladder, align both bellows routes, then watch each hearth's temperature. Keep both paths supplied until both reach 75°C.",
+      completionMessage: "SUCCESS! Both hearths reached 75°C with pressure from their bellows.",
+      sources: [[0, 1], [0, 3]],
+      sourceDirections: [2, 2],
+      targets: [[3, 1], [3, 3]],
+      targetDirections: [1, 1],
+      independentHearthTemperatures: true,
       pieces: [
-        { row: 1, col: 3, type: "elbow", rotation: 1, solution: 3, path: true },
-        { row: 1, col: 2, type: "elbow", rotation: 0, solution: 1, path: true },
-        { row: 2, col: 2, type: "straight", rotation: 3, solution: 0, path: true },
+        { row: 1, col: 1, type: "elbow", rotation: 3, solution: 0, path: true },
+        { row: 1, col: 2, type: "elbow", rotation: 1, solution: 2, path: true },
+        { row: 2, col: 2, type: "straight", rotation: 1, solution: 0, path: true },
         { row: 3, col: 2, type: "elbow", rotation: 0, solution: 3, path: true },
-        { row: 3, col: 1, type: "elbow", rotation: 3, solution: 1, path: true },
-        { row: 0, col: 0, type: "tee", rotation: 1 },
-        { row: 2, col: 4, type: "straight", rotation: 2 },
-        { row: 4, col: 3, type: "elbow", rotation: 0 },
-        { row: 4, col: 4, type: "tee", rotation: 3 },
+        { row: 1, col: 3, type: "elbow", rotation: 3, solution: 0, path: true },
+        { row: 1, col: 4, type: "elbow", rotation: 1, solution: 2, path: true },
+        { row: 2, col: 4, type: "straight", rotation: 1, solution: 0, path: true },
+        { row: 3, col: 4, type: "elbow", rotation: 0, solution: 3, path: true },
       ],
     },
   ];
@@ -95,8 +99,10 @@
   const bladderButton = document.querySelector("#bladder-button");
   const bladderState = document.querySelector("#bladder-state");
   const bladderDescription = document.querySelector(".bladder-description");
+  const feedTarget = document.querySelector("#feed-target");
   const temperaturePanel = document.querySelector("#temperature-panel");
   const temperatureMeter = document.querySelector("#temperature-meter");
+  const hearthTemperatureList = document.querySelector("#hearth-temperature-list");
   const temperatureLabel = document.querySelector("#temperature-label");
   const temperatureFill = document.querySelector("#temperature-fill");
   const temperatureValue = document.querySelector("#temperature-value");
@@ -141,6 +147,7 @@
   let bladderActive = false;
   let selectedGear = null;
   let temperature = AMBIENT_TEMPERATURE;
+  let hearthTemperatures = [];
   let holdSeconds = 0;
   let holdStartedAt = null;
 
@@ -190,6 +197,19 @@
     return level.targets || [level.target];
   }
 
+  function sourceCells(level = LEVELS[currentLevel]) {
+    return level.sources || [level.source];
+  }
+
+  function independentHearthTemperatures() {
+    return Boolean(LEVELS[currentLevel].independentHearthTemperatures);
+  }
+
+  function everyHearthAtTarget() {
+    return hearthTemperatures.length === targetCells().length
+      && hearthTemperatures.every((value) => value >= HEARTH_TEMPERATURE_TARGET);
+  }
+
   function connectedHearthCount(connected) {
     return targetCells().filter(([row, col]) => connected.has(key(row, col))).length;
   }
@@ -229,33 +249,38 @@
 
   function endpointAt(row, col) {
     const level = LEVELS[currentLevel];
-    if (level.source[0] === row && level.source[1] === col) return "source";
+    if (sourceCells(level).some(([sourceRow, sourceCol]) => sourceRow === row && sourceCol === col)) return "source";
     if (targetCells(level).some(([targetRow, targetCol]) => targetRow === row && targetCol === col)) return "target";
     return null;
   }
 
-  function endpointPorts(endpoint) {
+  function endpointPorts(endpoint, row, col) {
     const level = LEVELS[currentLevel];
-    return endpoint === "source"
-      ? [level.sourceDirection]
-      : endpoint === "target"
-        ? [level.targetDirection]
-        : [];
+    if (endpoint === "source") {
+      const sourceIndex = sourceCells(level).findIndex(([sourceRow, sourceCol]) => sourceRow === row && sourceCol === col);
+      return [level.sourceDirections ? level.sourceDirections[sourceIndex] : level.sourceDirection];
+    }
+    if (endpoint === "target") {
+      const targetIndex = targetCells(level).findIndex(([targetRow, targetCol]) => targetRow === row && targetCol === col);
+      return [level.targetDirections ? level.targetDirections[targetIndex] : level.targetDirection];
+    }
+    return [];
   }
 
   function connectedCells() {
     const level = LEVELS[currentLevel];
     const rows = level.rows || 5;
     const cols = level.cols || 5;
-    const visited = new Set([key(level.source[0], level.source[1])]);
+    const sources = sourceCells(level);
+    const visited = new Set(sources.map(([row, col]) => key(row, col)));
     if (!bladderActive) return visited;
-    const queue = [[level.source[0], level.source[1]]];
+    const queue = sources.map(([row, col]) => [row, col]);
 
     while (queue.length) {
       const [row, col] = queue.shift();
       const here = pieceAt(row, col);
       const hereEndpoint = endpointAt(row, col);
-      const openPorts = here ? portsFor(here) : endpointPorts(hereEndpoint);
+      const openPorts = here ? portsFor(here) : endpointPorts(hereEndpoint, row, col);
 
       for (const direction of openPorts) {
         const nextRow = row + DIRECTIONS[direction].row;
@@ -265,7 +290,7 @@
         const neighborKey = key(nextRow, nextCol);
         const neighbor = pieceAt(nextRow, nextCol);
         const neighborEndpoint = endpointAt(nextRow, nextCol);
-        const neighborPorts = neighbor ? portsFor(neighbor) : endpointPorts(neighborEndpoint);
+        const neighborPorts = neighbor ? portsFor(neighbor) : endpointPorts(neighborEndpoint, nextRow, nextCol);
         if (!neighborPorts.includes((direction + 2) % 4) || visited.has(neighborKey)) continue;
 
         visited.add(neighborKey);
@@ -335,7 +360,12 @@
           const badge = document.createElement("div");
           badge.className = endpoint === "target" ? "endpoint is-target" : "endpoint is-source";
           if (isConnected) badge.classList.add("is-powered");
-          badge.setAttribute("aria-label", endpoint === "source" ? "Bellows pressure source" : "Linked hearth destination");
+          const endpointIndex = (endpoint === "source" ? sourceCells() : targetCells())
+            .findIndex(([endpointRow, endpointCol]) => endpointRow === row && endpointCol === col);
+          const endpointName = endpoint === "source" ? "Bellows" : "Hearth";
+          badge.setAttribute("aria-label", targetCells().length > 1 || sourceCells().length > 1
+            ? `${endpointName} ${endpointIndex + 1}, ${endpoint === "source" ? "pressure source" : "destination"}`
+            : endpoint === "source" ? "Bellows pressure source" : "Linked hearth destination");
           const icon = document.createElement("span");
           icon.className = endpoint === "source" ? "endpoint-icon bellows-icon" : "endpoint-icon";
           icon.setAttribute("aria-hidden", "true");
@@ -356,9 +386,10 @@
           }
           const label = document.createElement("span");
           label.className = "endpoint-label";
-          label.textContent = endpoint === "source" ? "BELLOWS" : "HEARTH";
+          const endpointCount = endpoint === "source" ? sourceCells().length : targetCells().length;
+          label.textContent = `${endpointName.toUpperCase()}${endpointCount > 1 ? ` ${endpointIndex + 1}` : ""}`;
           const port = document.createElement("span");
-          const direction = endpoint === "source" ? LEVELS[currentLevel].sourceDirection : LEVELS[currentLevel].targetDirection;
+          const direction = endpointPorts(endpoint, row, col)[0];
           port.className = `endpoint-port ${PORT_CLASSES[direction]}`;
           port.setAttribute("aria-hidden", "true");
           badge.append(icon, label, port);
@@ -377,8 +408,8 @@
     const allHearthsReached = hearthCount === targetCells().length;
     refreshHoldProgress(allHearthsReached);
     updateStatus(hearthCount);
-    updateTemperature(hearthCount);
-    if (!requiredHoldSeconds() && allHearthsReached && temperature >= HEARTH_TEMPERATURE_TARGET) completeLevel();
+    updateTemperature(hearthCount, connected);
+    if (!requiredHoldSeconds() && allHearthsReached && everyHearthAtTarget()) completeLevel();
   }
 
   function selectGear(piece) {
@@ -417,7 +448,7 @@
       const connected = connectedCells();
       const hearthsFed = connectedHearthCount(connected);
       const allHearthsReached = hearthsFed === targetCells().length;
-      const connectedGears = connected.size - 1 - hearthsFed;
+      const connectedGears = connected.size - sourceCells().length - hearthsFed;
       const destinationLabel = targetCells().length === 1 ? "hearth" : `${targetCells().length} hearths`;
       const flowMessage = !bladderActive
         ? "Activate the air bladder to test the pressure path."
@@ -456,7 +487,55 @@
     statusLabel.parentElement.classList.toggle("is-powered", bladderActive);
   }
 
-  function updateTemperature(hearthsFed) {
+  function updateHearthTemperatureCards(connected) {
+    const showCards = independentHearthTemperatures();
+    hearthTemperatureList.hidden = !showCards;
+    if (!showCards) {
+      hearthTemperatureList.replaceChildren();
+      return;
+    }
+
+    const cards = targetCells().map(([row, col], index) => {
+      const currentTemperature = hearthTemperatures[index] || AMBIENT_TEMPERATURE;
+      const isFed = connected.has(key(row, col));
+      const state = isFed
+        ? currentTemperature >= HEARTH_TEMPERATURE_TARGET ? "AIR FLOWING · TARGET" : "AIR FLOWING"
+        : currentTemperature > AMBIENT_TEMPERATURE ? "COOLING · NO FLOW" : "NO PRESSURE";
+      const card = document.createElement("div");
+      card.className = `hearth-temperature-card${isFed ? " is-powered" : ""}${currentTemperature >= HEARTH_TEMPERATURE_TARGET ? " is-hot" : ""}`;
+      const heading = document.createElement("div");
+      heading.className = "hearth-temperature-heading";
+      const label = document.createElement("span");
+      label.textContent = `HEARTH ${index + 1}`;
+      const value = document.createElement("strong");
+      value.textContent = `${Math.round(currentTemperature)}°C`;
+      heading.append(label, value);
+
+      const meter = document.createElement("div");
+      meter.className = "hearth-temperature-track";
+      meter.setAttribute("role", "meter");
+      meter.setAttribute("aria-label", `Hearth ${index + 1} temperature`);
+      meter.setAttribute("aria-valuemin", String(AMBIENT_TEMPERATURE));
+      meter.setAttribute("aria-valuemax", String(MAX_TEMPERATURE));
+      meter.setAttribute("aria-valuenow", String(Math.round(currentTemperature)));
+      meter.setAttribute("aria-valuetext", `${Math.round(currentTemperature)} degrees Celsius, ${state.toLowerCase()}`);
+      const fill = document.createElement("span");
+      fill.className = "hearth-temperature-fill";
+      fill.style.width = `${Math.max(0, Math.min(100,
+        ((currentTemperature - AMBIENT_TEMPERATURE) / (MAX_TEMPERATURE - AMBIENT_TEMPERATURE)) * 100,
+      ))}%`;
+      meter.append(fill);
+
+      const stateLabel = document.createElement("span");
+      stateLabel.className = "hearth-temperature-state";
+      stateLabel.textContent = state;
+      card.append(heading, meter, stateLabel);
+      return card;
+    });
+    hearthTemperatureList.replaceChildren(...cards);
+  }
+
+  function updateTemperature(hearthsFed, connected) {
     const allHearthsReached = hearthsFed === targetCells().length;
     const roundedTemperature = Math.round(temperature);
     const fillPercent = Math.max(0, Math.min(100,
@@ -477,10 +556,13 @@
     temperatureValue.textContent = `${roundedTemperature}°C`;
     temperatureFill.style.width = `${fillPercent}%`;
     temperatureMeter.setAttribute("aria-valuenow", String(roundedTemperature));
-    temperatureMeter.setAttribute("aria-valuetext", `${roundedTemperature} degrees Celsius, ${state}`);
+    temperatureMeter.setAttribute("aria-valuetext", independentHearthTemperatures()
+      ? `${roundedTemperature} degrees Celsius, coolest hearth, ${state}`
+      : `${roundedTemperature} degrees Celsius, ${state}`);
     temperatureStatus.textContent = state.toUpperCase();
     temperaturePanel.classList.toggle("is-heating", allHearthsReached && temperature < HEARTH_TEMPERATURE_TARGET);
     temperaturePanel.classList.toggle("is-hot", temperature >= HEARTH_TEMPERATURE_TARGET);
+    updateHearthTemperatureCards(connected);
   }
 
   function updateHoldProgress() {
@@ -514,13 +596,18 @@
   }
 
   function updateBladder() {
+    const bellowsCount = sourceCells().length;
+    const bellowsDescription = `${bellowsCount} bellows`;
     bladderButton.setAttribute("aria-pressed", String(bladderActive));
     bladderButton.setAttribute("aria-label", bladderActive
-      ? "Air bladder pressurized; output connected to bellows. Activate to disconnect."
+      ? `Air bladder pressurized; output connected to ${bellowsDescription}. Activate to disconnect.`
       : "Air bladder deflated; output disconnected from bellows. Activate pressure.");
     bladderButton.disabled = completed.has(currentLevel);
     bladderState.textContent = bladderActive ? "PRESSURIZED" : "DEFLATED";
-    bladderDescription.textContent = bladderActive ? "Output connected to bellows" : "Output disconnected from bellows";
+    bladderDescription.textContent = bladderActive
+      ? `Output connected to ${bellowsDescription}`
+      : `Output disconnected from ${bellowsDescription}`;
+    feedTarget.textContent = bellowsCount > 1 ? `${bellowsCount} BELLOWS` : "BELLOWS";
   }
 
   function toggleBladder() {
@@ -532,7 +619,7 @@
       const connected = connectedCells();
       const hearthsFed = connectedHearthCount(connected);
       const allHearthsReached = hearthsFed === targetCells().length;
-      const connectedGears = connected.size - 1 - hearthsFed;
+      const connectedGears = connected.size - sourceCells().length - hearthsFed;
       const destinationLabel = targetCells().length === 1 ? "hearth" : `${targetCells().length} hearths`;
       gameMessage.textContent = bladderActive
         ? allHearthsReached
@@ -544,7 +631,7 @@
           : connectedGears > 0
             ? `Air bladder pressurized. Its output reaches the bellows and feeds ${connectedGears} gear${connectedGears === 1 ? "" : "s"}.`
             : "Air bladder pressurized. Its output is feeding the bellows; align ports to carry pressure onward."
-        : "Air bladder deflated. Its output is disconnected; the hearth will cool gradually.";
+        : `Air bladder deflated. Its output is disconnected; ${targetCells().length > 1 ? "the hearths will" : "the hearth will"} cool gradually.`;
       gameMessage.className = "message is-interaction";
     }
   }
@@ -646,15 +733,26 @@
       const hearthsFed = connectedHearthCount(connected);
       const allHearthsReached = hearthsFed === targetCells().length;
       const wasHolding = holdStartedAt !== null;
-      temperature = allHearthsReached
-        ? Math.min(MAX_TEMPERATURE, temperature + HEATING_RATE)
-        : Math.max(AMBIENT_TEMPERATURE, temperature - COOLING_RATE);
+      if (independentHearthTemperatures()) {
+        hearthTemperatures = hearthTemperatures.map((currentTemperature, index) => {
+          const [row, col] = targetCells()[index];
+          return connected.has(key(row, col))
+            ? Math.min(MAX_TEMPERATURE, currentTemperature + HEATING_RATE)
+            : Math.max(AMBIENT_TEMPERATURE, currentTemperature - COOLING_RATE);
+        });
+        temperature = Math.min(...hearthTemperatures);
+      } else {
+        temperature = allHearthsReached
+          ? Math.min(MAX_TEMPERATURE, temperature + HEATING_RATE)
+          : Math.max(AMBIENT_TEMPERATURE, temperature - COOLING_RATE);
+        hearthTemperatures = targetCells().map(() => temperature);
+      }
       const holdDuration = requiredHoldSeconds();
       refreshHoldProgress(allHearthsReached);
       updateStats();
-      updateTemperature(hearthsFed);
+      updateTemperature(hearthsFed, connected);
       updateStatus(hearthsFed);
-      if (allHearthsReached && temperature >= HEARTH_TEMPERATURE_TARGET) {
+      if (allHearthsReached && everyHearthAtTarget()) {
         if (holdDuration && !wasHolding) {
           gameMessage.textContent = `Target reached. Maintain steady airflow for ${holdDuration} seconds.`;
           gameMessage.className = "message is-interaction";
@@ -669,6 +767,7 @@
     bladderActive = completed.has(index);
     selectedGear = null;
     temperature = completed.has(index) ? HEARTH_TEMPERATURE_TARGET : AMBIENT_TEMPERATURE;
+    hearthTemperatures = targetCells().map(() => temperature);
     holdSeconds = completed.has(index) ? requiredHoldSeconds() : 0;
     holdStartedAt = null;
     pieces = LEVELS[index].pieces.map((piece) => ({
@@ -681,8 +780,12 @@
     chamberName.textContent = LEVELS[index].name;
     boardDestinations.textContent = targetCells().length > 1 ? "HEARTHS" : "HEARTH";
     legendDestinations.textContent = targetCells().length > 1 ? "HEARTHS" : "HEARTH";
-    temperatureLabel.textContent = targetCells().length > 1 ? "LINKED HEARTH TEMPERATURE" : "HEARTH TEMPERATURE";
-    const temperatureDescription = targetCells().length > 1 ? "Linked hearth temperature" : "Hearth temperature";
+    temperatureLabel.textContent = independentHearthTemperatures()
+      ? "COOLEST HEARTH TEMP"
+      : targetCells().length > 1 ? "LINKED HEARTH TEMPERATURE" : "HEARTH TEMPERATURE";
+    const temperatureDescription = independentHearthTemperatures()
+      ? "Coolest hearth temperature"
+      : targetCells().length > 1 ? "Linked hearth temperature" : "Hearth temperature";
     temperaturePanel.setAttribute("aria-label", temperatureDescription);
     temperatureMeter.setAttribute("aria-label", temperatureDescription);
     introCopy.textContent = LEVELS[index].intro || DEFAULT_INTRO;

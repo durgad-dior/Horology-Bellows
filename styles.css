@@ -438,6 +438,16 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 .hold-track { height: 4px; margin-top: 5px; overflow: hidden; border: 1px solid rgba(187, 146, 83, .25); background: #17140f; }
 .hold-fill { width: 0; height: 100%; display: block; background: linear-gradient(90deg, #a85a35, #e1aa5d); box-shadow: 0 0 7px rgba(225, 170, 93, .6); transition: width .25s ease; }
 .hold-progress.is-active .hold-progress-label strong { color: #e4b66f; }
+.hearth-temperature-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.hearth-temperature-card { min-width: 0; padding: 7px; border: 1px solid rgba(187, 146, 83, .2); background: rgba(8, 9, 8, .36); }
+.hearth-temperature-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; color: #937a54; font: 7px var(--mono); letter-spacing: .05em; }
+.hearth-temperature-heading strong { color: #b69a69; font: 500 11px var(--serif); }
+.hearth-temperature-track { height: 5px; margin-top: 6px; overflow: hidden; border: 1px solid rgba(187, 146, 83, .24); background: #17140f; }
+.hearth-temperature-fill { width: 0; height: 100%; display: block; background: linear-gradient(90deg, #81402d, #e1a653); transition: width .45s ease; }
+.hearth-temperature-state { display: block; margin-top: 5px; color: #77664b; font: 6px var(--mono); letter-spacing: .05em; }
+.hearth-temperature-card.is-powered .hearth-temperature-state { color: #bb8954; }
+.hearth-temperature-card.is-hot { border-color: rgba(224, 160, 81, .55); }
+.hearth-temperature-card.is-hot .hearth-temperature-heading strong { color: #e8ad64; }
 
 .stats-row { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .stat + .stat { padding-left: 18px; border-left: 1px solid var(--line); }

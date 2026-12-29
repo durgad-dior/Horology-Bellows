@@ -126,7 +126,7 @@
           <div class="bladder-feed" aria-hidden="true">
             <span class="feed-label">BLADDER OUTPUT</span>
             <span class="feed-pipe"><span></span></span>
-            <span class="feed-target">BELLOWS</span>
+            <span class="feed-target" id="feed-target">BELLOWS</span>
           </div>
 
           <section class="temperature-panel" id="temperature-panel" aria-label="Hearth temperature">
@@ -151,6 +151,7 @@
                 <span class="hold-fill" id="hold-fill"></span>
               </div>
             </div>
+            <div class="hearth-temperature-list" id="hearth-temperature-list" hidden></div>
           </section>
 
           <div class="stats-row" aria-label="Current puzzle statistics">
@@ -250,9 +251,9 @@
             <div class="control-guide-grid">
               <div><span class="control-guide-label">MOUSE</span><p><strong>Left-click</strong> a gear to select and turn clockwise.<br><strong>Right-click</strong> to turn counterclockwise.</p></div>
               <div><span class="control-guide-label">KEYBOARD</span><p>Use <kbd>Tab</kbd> to focus a gear.<br><kbd>Enter</kbd>/<kbd>Space</kbd> or <kbd>→</kbd> clockwise · <kbd>←</kbd> counterclockwise.</p></div>
-              <div><span class="control-guide-label">AIR BLADDER</span><p>Click its control, or focus it and press <kbd>Enter</kbd>/<kbd>Space</kbd>. Its output line feeds the bellows; lit gears show where pressure travels.</p></div>
+              <div><span class="control-guide-label">AIR BLADDER</span><p>Click its control, or focus it and press <kbd>Enter</kbd>/<kbd>Space</kbd>. Its output can feed multiple bellows; lit gears show where pressure travels.</p></div>
               <div><span class="control-guide-label">WORKSHOP</span><p><strong>Hint</strong> points to a gear on the route.<br><strong>Reset</strong> rewinds the current chamber.</p></div>
-              <div><span class="control-guide-label">THE GOAL</span><p>Activate the air bladder, then follow lit ports from bellows to hearth. Restore all three chambers to rebalance the forge.</p></div>
+              <div><span class="control-guide-label">THE GOAL</span><p>Activate the bladder, route pressure from each bellows to its hearth, and keep every required hearth at temperature. Restore all three levels to rebalance the forge.</p></div>
             </div>
           </section>
           <button class="button button-brass dialog-done" id="instructions-done" type="button">Understood</button>
