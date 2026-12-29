@@ -1866,35 +1866,48 @@
     gameMessage.className = "message is-hint";
   }
 
+  function transitionScreen(update) {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (typeof document.startViewTransition !== "function" || reducedMotion) {
+      update();
+      return;
+    }
+    document.startViewTransition(update);
+  }
+
   function showGameScreen() {
-    menuLevels.hidden = true;
-    levelSelectButton.setAttribute("aria-expanded", "false");
-    mainMenu.hidden = true;
-    gameScreen.hidden = false;
-    if (!gameOver) startFurnaceAmbience();
-    updateStatus(connectedHearthCount(connectedCells()));
-    startTimer();
-    if (gameOver) openGameStateDialog("lost");
-    else if (completed.has(currentLevel)) openGameStateDialog("won");
-    menuReturnButton.focus();
+    transitionScreen(() => {
+      menuLevels.hidden = true;
+      levelSelectButton.setAttribute("aria-expanded", "false");
+      mainMenu.hidden = true;
+      gameScreen.hidden = false;
+      if (!gameOver) startFurnaceAmbience();
+      updateStatus(connectedHearthCount(connectedCells()));
+      startTimer();
+      if (gameOver) openGameStateDialog("lost");
+      else if (completed.has(currentLevel)) openGameStateDialog("won");
+      menuReturnButton.focus();
+    });
   }
 
   function showMainMenu() {
-    window.clearInterval(timer);
-    timer = null;
-    stopFurnaceAmbience();
-    if (gameStateDialog.open) gameStateDialog.close();
-    isPaused = false;
-    pauseButton.setAttribute("aria-pressed", "false");
-    if (!completed.has(currentLevel)) {
-      holdStartedAt = null;
-      holdSeconds = 0;
-    }
-    updateHoldProgress();
-    updateStatus(connectedHearthCount(connectedCells()));
-    gameScreen.hidden = true;
-    mainMenu.hidden = false;
-    startButton.focus();
+    transitionScreen(() => {
+      window.clearInterval(timer);
+      timer = null;
+      stopFurnaceAmbience();
+      if (gameStateDialog.open) gameStateDialog.close();
+      isPaused = false;
+      pauseButton.setAttribute("aria-pressed", "false");
+      if (!completed.has(currentLevel)) {
+        holdStartedAt = null;
+        holdSeconds = 0;
+      }
+      updateHoldProgress();
+      updateStatus(connectedHearthCount(connectedCells()));
+      gameScreen.hidden = true;
+      mainMenu.hidden = false;
+      startButton.focus();
+    });
   }
 
   function showStory() {

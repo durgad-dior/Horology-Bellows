@@ -613,6 +613,18 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 .footer-star { padding-left: 5px; color: var(--brass-dark); }
 
 .game-screen[hidden], .main-menu[hidden], .menu-levels[hidden] { display: none; }
+.main-menu { view-transition-name: workshop-menu; }
+.game-screen { view-transition-name: workshop-game; }
+
+::view-transition-old(workshop-menu),
+::view-transition-old(workshop-game) {
+  animation: workshop-screen-out .2s ease-in both;
+}
+
+::view-transition-new(workshop-menu),
+::view-transition-new(workshop-game) {
+  animation: workshop-screen-in .34s cubic-bezier(.2, .75, .25, 1) both;
+}
 
 .main-menu {
   min-height: calc(100vh - 88px);
@@ -951,6 +963,15 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 @keyframes state-dialog-in {
   from { opacity: 0; transform: translateY(8px) scale(.99); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes workshop-screen-out {
+  to { opacity: 0; filter: blur(3px); transform: translateY(-5px) scale(.99); }
+}
+
+@keyframes workshop-screen-in {
+  from { opacity: 0; filter: blur(3px); transform: translateY(7px) scale(.995); }
+  to { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); }
 }
 
 @media (max-width: 800px) {
