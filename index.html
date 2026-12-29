@@ -162,6 +162,7 @@
               <h2>Pressure routing board</h2>
             </div>
             <div class="bench-actions">
+              <button class="menu-return" id="pause-button" type="button" aria-pressed="false" aria-controls="game-state-dialog" aria-haspopup="dialog">PAUSE</button>
               <button class="menu-return" id="game-instructions-button" type="button">GUIDE</button>
               <button class="menu-return" id="menu-return" type="button">← MENU</button>
             </div>
@@ -323,10 +324,29 @@
               <div><span class="control-guide-label">AIR BLADDER</span><p>Click its control, or focus it and press <kbd>Enter</kbd>/<kbd>Space</kbd>. In the final chamber, use the individual bellows buttons to open or pause each pressure route.</p></div>
               <div><span class="control-guide-label">WORKSHOP</span><p><strong>Hint</strong> points to a gear on the route.<br><strong>Reset</strong> rewinds the current chamber.</p></div>
               <div><span class="control-guide-label">SOUND &amp; MOTION</span><p>Use the header's sound control for generated gear, bellows, button, and forge sounds. Motion effects honor your device's reduced-motion preference.</p></div>
+              <div><span class="control-guide-label">RESTART &amp; PAUSE</span><p>Pause to freeze the chamber, resume when ready, or restart at any time. If a hearth stays below its required minimum for 10 seconds after warming, restart and try again.</p></div>
               <div><span class="control-guide-label">THE GOAL</span><p>Activate the bladder, route pressure from each bellows to its hearth, and meet every temperature requirement. In the final chamber, balance both safe ranges for 3 seconds after repairing the coil slips. Restore all four levels to rebalance the forge.</p></div>
             </div>
           </section>
           <button class="button button-brass dialog-done" id="instructions-done" type="button">Understood</button>
+        </div>
+      </dialog>
+
+      <dialog class="instructions-dialog state-dialog" id="game-state-dialog" aria-labelledby="game-state-title" aria-describedby="game-state-copy">
+        <div class="dialog-frame">
+          <div class="dialog-heading">
+            <div>
+              <p class="micro-label" id="game-state-eyebrow">CHAMBER PAUSED</p>
+              <h2 id="game-state-title">The mechanism is paused.</h2>
+            </div>
+          </div>
+          <p class="game-state-copy" id="game-state-copy">The timer and forge are resting. Resume whenever you are ready.</p>
+          <div class="state-dialog-actions">
+            <button class="button button-brass" id="resume-button" type="button">Resume</button>
+            <button class="button button-muted" id="restart-chamber-button" type="button">Restart chamber</button>
+            <button class="button button-next" id="next-chamber-button" type="button" hidden>Next chamber <span aria-hidden="true">→</span></button>
+            <button class="button button-muted" id="state-menu-button" type="button">Return to menu</button>
+          </div>
         </div>
       </dialog>
     </main>

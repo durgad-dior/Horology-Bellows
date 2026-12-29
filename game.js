@@ -120,6 +120,7 @@
   const HEARTH_TEMPERATURE_TARGET = 75;
   const HEATING_RATE = 8;
   const COOLING_RATE = 2;
+  const HEARTH_FAILURE_SECONDS = 10;
   const DEFAULT_INTRO = "Rebalance the clockwork forge. Guide the bellows' pressure through the gears and into each linked hearth.";
   const PORT_CLASSES = ["north", "east", "south", "west"];
   const board = document.querySelector("#board");
@@ -176,6 +177,15 @@
   const resetButton = document.querySelector("#reset-button");
   const hintButton = document.querySelector("#hint-button");
   const nextButton = document.querySelector("#next-button");
+  const pauseButton = document.querySelector("#pause-button");
+  const gameStateDialog = document.querySelector("#game-state-dialog");
+  const gameStateEyebrow = document.querySelector("#game-state-eyebrow");
+  const gameStateTitle = document.querySelector("#game-state-title");
+  const gameStateCopy = document.querySelector("#game-state-copy");
+  const resumeButton = document.querySelector("#resume-button");
+  const restartChamberButton = document.querySelector("#restart-chamber-button");
+  const nextChamberButton = document.querySelector("#next-chamber-button");
+  const stateMenuButton = document.querySelector("#state-menu-button");
   const mainMenu = document.querySelector("#main-menu");
   const gameScreen = document.querySelector("#game-screen");
   const startButton = document.querySelector("#start-button");
@@ -200,6 +210,7 @@
   let moves = 0;
   let seconds = 0;
   let completed = new Set();
+  let unlockedLevels = new Set([0]);
   let timer;
   let soundEnabled = false;
   let audioContext;
@@ -211,12 +222,17 @@
   let selectedGear = null;
   let temperature = AMBIENT_TEMPERATURE;
   let hearthTemperatures = [];
+  let warmedHearths = [];
+  let hearthFailureSeconds = [];
   let mainspringStates = [];
   let bellowsStates = [];
   let bellowsUsed = [];
   let finalRoutesEstablished = false;
   let holdSeconds = 0;
   let holdStartedAt = null;
+  let isPaused = false;
+  let gameOver = false;
+  let lostHearthIndex = -1;
 
   function requiredHoldSeconds() {
     return LEVELS[currentLevel].holdDurationSeconds || 0;
@@ -351,7 +367,7 @@
   }
 
   function startFurnaceAmbience() {
-    if (!soundEnabled || gameScreen.hidden || document.hidden || furnaceAmbience) return;
+    if (!soundEnabled || gameScreen.hidden || document.hidden || isPaused || gameOver || furnaceAmbience) return;
     const context = getAudioContext();
     if (!context) return;
     const source = context.createBufferSource();
@@ -794,6 +810,25 @@
         : `Continue to ${LEVELS[currentLevel + 1].name}.`;
       return;
     }
+    if (gameOver) {
+      hudChallengeTitle.textContent = "FORGE COLLAPSE";
+      hudChallengeDetail.textContent = `Hearth ${lostHearthIndex + 1} stayed below its required minimum. Restart this chamber to retry.`;
+      return;
+    }
+    if (isPaused) {
+      hudChallengeTitle.textContent = "CHAMBER PAUSED";
+      hudChallengeDetail.textContent = "Resume when you are ready to continue the forge.";
+      return;
+    }
+    const longestFailure = Math.max(...hearthFailureSeconds);
+    const failingHearthIndex = longestFailure > 0 ? hearthFailureSeconds.indexOf(longestFailure) : -1;
+    if (failingHearthIndex >= 0) {
+      const minimum = hearthTemperatureRange(failingHearthIndex).min;
+      const secondsLeft = Math.max(0, HEARTH_FAILURE_SECONDS - hearthFailureSeconds[failingHearthIndex]);
+      hudChallengeTitle.textContent = "TEMPERATURE AT RISK";
+      hudChallengeDetail.textContent = `Hearth ${failingHearthIndex + 1} is below ${minimum}°C. Restore heat within ${secondsLeft}s to avoid forge collapse.`;
+      return;
+    }
 
     if (LEVELS[currentLevel].finalMechanism) {
       hudChallengeTitle.textContent = finalStageLabel.textContent.replace(/^STAGE \d+ \/ \d+ · /, "");
@@ -1090,7 +1125,7 @@
   }
 
   function rotatePiece(piece, amount) {
-    if (completed.has(currentLevel)) return;
+    if (completed.has(currentLevel) || gameOver || isPaused) return;
     if (!pieces.includes(piece)) throw new Error("Cannot rotate a gear outside the active chamber.");
     if (amount !== -1 && amount !== 1) throw new Error("Gear rotation must be one quarter-turn in either direction.");
     const keepFocus = document.activeElement.classList.contains("gear-button");
@@ -1138,8 +1173,15 @@
     const totalHearths = targetCells().length;
     const allHearthsReached = hearthsFed === totalHearths;
     const hearthStatus = totalHearths === 1 ? "HEARTH" : "HEARTHS";
+    const isTemperatureAtRisk = hearthFailureSeconds.some((value) => value > 0);
     statusLabel.textContent = completed.has(currentLevel)
       ? "FORGE RESTORED"
+      : gameOver
+        ? "FORGE COLLAPSED"
+      : isPaused
+        ? "CHAMBER PAUSED"
+      : isTemperatureAtRisk
+        ? "HEARTH WARNING"
       : allHearthsReached
         ? everyHearthAtTarget() ? `${hearthStatus} IN RANGE` : `${hearthStatus} HEATING`
         : hearthsFed > 0
@@ -1152,7 +1194,21 @@
             ? "HEARTH COOLING"
             : "PRESSURE LOW";
     statusLabel.parentElement.classList.toggle("is-powered", bladderActive);
+    statusLabel.parentElement.classList.toggle("is-danger", gameOver || isTemperatureAtRisk);
     updateHudChallenge(hearthsFed);
+  }
+
+  function advanceHearthFailureTimers() {
+    let failedHearthIndex = -1;
+    hearthTemperatures.forEach((value, index) => {
+      if (value > AMBIENT_TEMPERATURE) warmedHearths[index] = true;
+      const belowMinimum = warmedHearths[index] && value < hearthTemperatureRange(index).min;
+      hearthFailureSeconds[index] = belowMinimum ? hearthFailureSeconds[index] + 1 : 0;
+      if (failedHearthIndex < 0 && hearthFailureSeconds[index] >= HEARTH_FAILURE_SECONDS) {
+        failedHearthIndex = index;
+      }
+    });
+    return failedHearthIndex;
   }
 
   function updateHearthTemperatureCards(connected) {
@@ -1405,7 +1461,7 @@
   }
 
   function toggleBellows(index) {
-    if (!independentBellows() || !bladderActive || completed.has(currentLevel)) return;
+    if (!independentBellows() || !bladderActive || completed.has(currentLevel) || gameOver || isPaused) return;
     bellowsStates[index] = !bellowsStates[index];
     if (bellowsStates[index]) bellowsUsed[index] = true;
     playBellowsSound(bellowsStates[index]);
@@ -1417,7 +1473,7 @@
   }
 
   function toggleBladder() {
-    if (completed.has(currentLevel)) return;
+    if (completed.has(currentLevel) || gameOver || isPaused) return;
     bladderActive = !bladderActive;
     playBladderSound(bladderActive);
     renderBoard();
@@ -1442,11 +1498,16 @@
   }
 
   function completeLevel() {
-    if (completed.has(currentLevel)) return;
+    if (completed.has(currentLevel) || gameOver) return;
     completed.add(currentLevel);
+    if (currentLevel < LEVELS.length - 1) unlockedLevels.add(currentLevel + 1);
+    window.clearInterval(timer);
+    timer = null;
     holdSeconds = requiredHoldSeconds();
     holdStartedAt = null;
     gameScreen.classList.add("is-level-complete");
+    gameScreen.classList.remove("is-level-lost");
+    pauseButton.disabled = true;
     gameMessage.textContent = LEVELS[currentLevel].completionMessage
       || (requiredHoldSeconds()
         ? `SUCCESS! The hearth held at ${HEARTH_TEMPERATURE_TARGET}°C for ${requiredHoldSeconds()} seconds. Level complete.`
@@ -1459,12 +1520,81 @@
     playCompletionSound();
     renderCampaign();
     renderBoard();
+    openGameStateDialog("won");
+  }
+
+  function openGameStateDialog(state) {
+    gameStateDialog.dataset.state = state;
+    resumeButton.hidden = state !== "paused";
+    nextChamberButton.hidden = state !== "won" || currentLevel === LEVELS.length - 1;
+    restartChamberButton.textContent = completed.has(currentLevel) ? "Replay chamber" : "Restart chamber";
+    if (state === "paused") {
+      gameStateEyebrow.textContent = "CHAMBER PAUSED";
+      gameStateTitle.textContent = "The mechanism is paused.";
+      gameStateCopy.textContent = "The forge and its challenge timer are stopped. Resume when you are ready.";
+    } else if (state === "won") {
+      gameStateEyebrow.textContent = currentLevel === LEVELS.length - 1 ? "CAMPAIGN COMPLETE" : "CHAMBER RESTORED";
+      gameStateTitle.textContent = currentLevel === LEVELS.length - 1 ? "The watch is balanced." : "Chamber restored.";
+      gameStateCopy.textContent = LEVELS[currentLevel].completionMessage || "The forge is steady and the hearth is warm.";
+    } else {
+      const minimum = hearthTemperatureRange(lostHearthIndex).min;
+      gameStateEyebrow.textContent = "FORGE COLLAPSE";
+      gameStateTitle.textContent = "The hearth went cold.";
+      gameStateCopy.textContent = `Hearth ${lostHearthIndex + 1} stayed below ${minimum}°C for ${HEARTH_FAILURE_SECONDS} seconds after warming. Restart this chamber to try again.`;
+    }
+    if (!gameStateDialog.open) gameStateDialog.showModal();
+  }
+
+  function pauseGame() {
+    if (isPaused || gameOver || completed.has(currentLevel)) return;
+    if (holdStartedAt !== null) {
+      holdSeconds = Math.min(requiredHoldSeconds(), (performance.now() - holdStartedAt) / 1000);
+      holdStartedAt = null;
+      updateHoldProgress();
+    }
+    isPaused = true;
+    window.clearInterval(timer);
+    timer = null;
+    pauseButton.setAttribute("aria-pressed", "true");
+    stopFurnaceAmbience();
+    updateStatus(connectedHearthCount(connectedCells()));
+    openGameStateDialog("paused");
+  }
+
+  function resumeGame() {
+    if (!isPaused) return;
+    isPaused = false;
+    pauseButton.setAttribute("aria-pressed", "false");
+    gameStateDialog.close();
+    const connected = connectedCells();
+    if (holdSeconds > 0 && holdRequirementsMet(connectedHearthCount(connected))) {
+      holdStartedAt = performance.now() - holdSeconds * 1000;
+    }
+    updateStatus(connectedHearthCount(connected));
+    startFurnaceAmbience();
+    startTimer();
+    pauseButton.focus();
+  }
+
+  function loseLevel(hearthIndex) {
+    if (gameOver || completed.has(currentLevel)) return;
+    gameOver = true;
+    lostHearthIndex = hearthIndex;
+    window.clearInterval(timer);
+    timer = null;
+    pauseButton.disabled = true;
+    gameScreen.classList.add("is-level-lost");
+    gameMessage.textContent = `FORGE COLLAPSED. Hearth ${hearthIndex + 1} stayed below ${hearthTemperatureRange(hearthIndex).min}°C for ${HEARTH_FAILURE_SECONDS} seconds. Restart the chamber to try again.`;
+    gameMessage.className = "message is-defeat";
+    stopFurnaceAmbience();
+    updateStatus(connectedHearthCount(connectedCells()));
+    openGameStateDialog("lost");
   }
 
   function renderMenuLevels() {
     menuLevels.replaceChildren();
     LEVELS.forEach((level, index) => {
-      const unlocked = index === 0 || completed.has(index - 1);
+      const unlocked = unlockedLevels.has(index);
       const button = document.createElement("button");
       button.type = "button";
       button.className = "menu-level-option";
@@ -1497,7 +1627,7 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = `level-button${index === currentLevel ? " is-current" : ""}${completed.has(index) ? " is-complete" : ""}`;
-      button.disabled = index > 0 && !completed.has(index - 1);
+      button.disabled = !unlockedLevels.has(index);
       button.setAttribute("aria-current", index === currentLevel ? "step" : "false");
       const number = document.createElement("span");
       number.className = "level-number";
@@ -1534,8 +1664,10 @@
 
   function startTimer() {
     window.clearInterval(timer);
+    timer = null;
+    if (gameScreen.hidden || isPaused || gameOver || completed.has(currentLevel)) return;
     timer = window.setInterval(() => {
-      if (completed.has(currentLevel)) return;
+      if (completed.has(currentLevel) || isPaused || gameOver || gameScreen.hidden) return;
       seconds += 1;
       const slips = advanceMainspringCoils();
       const connected = connectedCells();
@@ -1556,6 +1688,7 @@
           : Math.max(AMBIENT_TEMPERATURE, temperature - COOLING_RATE);
         hearthTemperatures = targetCells().map(() => temperature);
       }
+      const failedHearthIndex = advanceHearthFailureTimers();
       const holdDuration = requiredHoldSeconds();
       updateFinalStage(hearthsFed);
       const canHold = holdRequirementsMet(hearthsFed);
@@ -1576,6 +1709,10 @@
           const nextFocus = board.querySelector(`[data-row="${focusedGear.row}"][data-col="${focusedGear.col}"]`);
           if (nextFocus) nextFocus.focus();
         }
+      }
+      if (failedHearthIndex >= 0) {
+        loseLevel(failedHearthIndex);
+        return;
       }
       if (canHold) {
         if (holdDuration && !wasHolding) {
@@ -1601,12 +1738,20 @@
     const level = LEVELS[index];
     if (!Number.isInteger(index) || !level) throw new Error(`Cannot load unknown chamber ${index}.`);
     validateLevelLayout(level);
+    if (gameStateDialog.open) gameStateDialog.close();
     currentLevel = index;
+    isPaused = false;
+    gameOver = false;
+    lostHearthIndex = -1;
+    pauseButton.disabled = completed.has(index);
+    pauseButton.setAttribute("aria-pressed", "false");
     bladderActive = completed.has(index);
     selectedGear = null;
     hearthTemperatures = targetCells().map((_, targetIndex) => (
       completed.has(index) ? hearthTemperatureRange(targetIndex).min : AMBIENT_TEMPERATURE
     ));
+    warmedHearths = targetCells().map(() => false);
+    hearthFailureSeconds = targetCells().map(() => 0);
     temperature = Math.min(...hearthTemperatures);
     holdSeconds = completed.has(index) ? requiredHoldSeconds() : 0;
     holdStartedAt = null;
@@ -1661,13 +1806,20 @@
           || `Activate the air bladder, route pressure to the hearth, and keep it flowing until ${HEARTH_TEMPERATURE_TARGET}°C.`;
     gameMessage.className = "message";
     gameScreen.classList.toggle("is-level-complete", completed.has(index));
+    gameScreen.classList.remove("is-level-lost");
     nextButton.hidden = !completed.has(index) || index === LEVELS.length - 1;
     updateStats();
     renderCampaign();
     renderBellowsControls();
     renderBoard();
-    if (gameScreen.hidden) window.clearInterval(timer);
-    else startTimer();
+    if (gameScreen.hidden) {
+      window.clearInterval(timer);
+      timer = null;
+    } else {
+      if (!completed.has(index)) startFurnaceAmbience();
+      startTimer();
+      if (completed.has(index)) openGameStateDialog("won");
+    }
   }
 
   function resetLevel() {
@@ -1719,19 +1871,27 @@
     levelSelectButton.setAttribute("aria-expanded", "false");
     mainMenu.hidden = true;
     gameScreen.hidden = false;
-    startFurnaceAmbience();
+    if (!gameOver) startFurnaceAmbience();
+    updateStatus(connectedHearthCount(connectedCells()));
     startTimer();
+    if (gameOver) openGameStateDialog("lost");
+    else if (completed.has(currentLevel)) openGameStateDialog("won");
     menuReturnButton.focus();
   }
 
   function showMainMenu() {
     window.clearInterval(timer);
+    timer = null;
     stopFurnaceAmbience();
+    if (gameStateDialog.open) gameStateDialog.close();
+    isPaused = false;
+    pauseButton.setAttribute("aria-pressed", "false");
     if (!completed.has(currentLevel)) {
       holdStartedAt = null;
       holdSeconds = 0;
     }
     updateHoldProgress();
+    updateStatus(connectedHearthCount(connectedCells()));
     gameScreen.hidden = true;
     mainMenu.hidden = false;
     startButton.focus();
@@ -1752,6 +1912,22 @@
   bladderButton.addEventListener("click", toggleBladder);
   nextButton.addEventListener("click", () => {
     if (completed.has(currentLevel) && currentLevel < LEVELS.length - 1) loadLevel(currentLevel + 1);
+  });
+  pauseButton.addEventListener("click", pauseGame);
+  resumeButton.addEventListener("click", resumeGame);
+  restartChamberButton.addEventListener("click", () => {
+    resetLevel();
+    pauseButton.focus();
+  });
+  nextChamberButton.addEventListener("click", () => {
+    if (!completed.has(currentLevel) || currentLevel >= LEVELS.length - 1) return;
+    loadLevel(currentLevel + 1);
+    pauseButton.focus();
+  });
+  stateMenuButton.addEventListener("click", showMainMenu);
+  gameStateDialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (isPaused) resumeGame();
   });
   startButton.addEventListener("click", () => {
     if (introductionSeen) showGameScreen();
