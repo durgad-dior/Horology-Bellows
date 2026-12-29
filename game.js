@@ -203,6 +203,9 @@
   let timer;
   let soundEnabled = false;
   let audioContext;
+  let audioResumePending = false;
+  let ambientNoiseBuffer;
+  let furnaceAmbience;
   let introductionSeen = false;
   let bladderActive = false;
   let selectedGear = null;
@@ -219,30 +222,175 @@
     return LEVELS[currentLevel].holdDurationSeconds || 0;
   }
 
-  function playTone(frequency, duration = 0.08) {
+  function setSoundUnavailable() {
+    soundEnabled = false;
+    soundButton.setAttribute("aria-pressed", "false");
+    soundLabel.textContent = "Sound unavailable";
+    stopFurnaceAmbience();
+  }
+
+  function getAudioContext() {
     if (!soundEnabled) return;
     const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextConstructor) {
-      soundEnabled = false;
-      soundButton.setAttribute("aria-pressed", "false");
-      soundLabel.textContent = "Sound unavailable";
-      return;
+      setSoundUnavailable();
+      return null;
     }
 
     if (!audioContext) audioContext = new AudioContextConstructor();
-    if (audioContext.state === "suspended") audioContext.resume();
+    if (audioContext.state === "suspended" && !audioResumePending) {
+      audioResumePending = true;
+      audioContext.resume().then(() => {
+        audioResumePending = false;
+      }).catch(() => {
+        audioResumePending = false;
+        if (soundEnabled) setSoundUnavailable();
+      });
+    }
+    return audioContext;
+  }
 
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
-    const now = audioContext.currentTime;
-    oscillator.type = "triangle";
-    oscillator.frequency.setValueAtTime(frequency, now);
-    gain.gain.setValueAtTime(0.035, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  function playOscillator(frequency, endFrequency, duration, volume, type = "triangle", delay = 0) {
+    const context = getAudioContext();
+    if (!context) return;
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const startsAt = context.currentTime + delay;
+    oscillator.type = type;
+    oscillator.frequency.setValueAtTime(frequency, startsAt);
+    if (frequency !== endFrequency) {
+      oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), startsAt + duration);
+    }
+    gain.gain.setValueAtTime(Math.max(volume, 0.0001), startsAt);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startsAt + duration);
     oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-    oscillator.start(now);
-    oscillator.stop(now + duration);
+    gain.connect(context.destination);
+    oscillator.start(startsAt);
+    oscillator.stop(startsAt + duration);
+  }
+
+  function getAmbientNoiseBuffer(context) {
+    if (ambientNoiseBuffer && ambientNoiseBuffer.sampleRate === context.sampleRate) return ambientNoiseBuffer;
+    const length = context.sampleRate * 3;
+    ambientNoiseBuffer = context.createBuffer(1, length, context.sampleRate);
+    const samples = ambientNoiseBuffer.getChannelData(0);
+    const fadeLength = Math.floor(context.sampleRate * 0.04);
+    for (let index = 0; index < length; index += 1) {
+      let envelope = 1;
+      if (index < fadeLength) envelope = index / fadeLength;
+      else if (index >= length - fadeLength) envelope = (length - index) / fadeLength;
+      samples[index] = (Math.random() * 2 - 1) * 0.42 * envelope;
+    }
+    return ambientNoiseBuffer;
+  }
+
+  function playNoiseSweep(startFrequency, endFrequency, duration, volume, delay = 0) {
+    const context = getAudioContext();
+    if (!context) return;
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const gain = context.createGain();
+    const startsAt = context.currentTime + delay;
+    source.buffer = getAmbientNoiseBuffer(context);
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(startFrequency, startsAt);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), startsAt + duration);
+    filter.Q.setValueAtTime(0.7, startsAt);
+    gain.gain.setValueAtTime(Math.max(volume, 0.0001), startsAt);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startsAt + duration);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(context.destination);
+    source.start(startsAt);
+    source.stop(startsAt + duration);
+  }
+
+  function playTone(frequency, duration = 0.08) {
+    playOscillator(frequency, frequency, duration, 0.026, "sine");
+  }
+
+  function playMechanicalClick() {
+    playNoiseSweep(1500, 680, 0.045, 0.009);
+    playOscillator(1180, 560, 0.04, 0.008, "triangle");
+  }
+
+  function playGearSound(gearRotations) {
+    gearRotations.forEach(({ gear, amount }, index) => {
+      const baseFrequency = gear.size === "large" ? 175 : gear.size === "small" ? 128 : 150;
+      const directionScale = amount > 0 ? 1 : 0.92;
+      const delay = index * 0.045;
+      playOscillator(baseFrequency * directionScale, baseFrequency * 0.68, 0.11, 0.024, "triangle", delay);
+      playNoiseSweep(900 - index * 70, 510 - index * 35, 0.055, 0.012, delay);
+    });
+  }
+
+  function playBellowsSound(open) {
+    if (open) {
+      playNoiseSweep(580, 190, 0.2, 0.025);
+      playOscillator(118, 72, 0.19, 0.022, "sine");
+    } else {
+      playNoiseSweep(290, 760, 0.12, 0.018);
+      playOscillator(102, 68, 0.12, 0.018, "triangle");
+    }
+  }
+
+  function playBladderSound(pressurized) {
+    playNoiseSweep(pressurized ? 210 : 480, pressurized ? 540 : 175, 0.24, 0.022);
+    playOscillator(pressurized ? 92 : 154, pressurized ? 150 : 78, 0.22, 0.018, "sine");
+  }
+
+  function playCoilSlipSound() {
+    playNoiseSweep(330, 75, 0.18, 0.032);
+    playOscillator(105, 58, 0.2, 0.027, "triangle");
+  }
+
+  function playCompletionSound() {
+    playOscillator(392, 392, 0.25, 0.026, "sine");
+    playOscillator(523, 523, 0.28, 0.024, "sine", 0.12);
+    playOscillator(659, 659, 0.38, 0.022, "sine", 0.25);
+  }
+
+  function startFurnaceAmbience() {
+    if (!soundEnabled || gameScreen.hidden || document.hidden || furnaceAmbience) return;
+    const context = getAudioContext();
+    if (!context) return;
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const hum = context.createOscillator();
+    const humLevel = context.createGain();
+    const master = context.createGain();
+    const startsAt = context.currentTime;
+
+    source.buffer = getAmbientNoiseBuffer(context);
+    source.loop = true;
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(360, startsAt);
+    filter.Q.setValueAtTime(0.55, startsAt);
+    hum.type = "sine";
+    hum.frequency.setValueAtTime(48, startsAt);
+    humLevel.gain.setValueAtTime(0.18, startsAt);
+    master.gain.setValueAtTime(0.0001, startsAt);
+    master.gain.linearRampToValueAtTime(0.008, startsAt + 0.45);
+    source.connect(filter);
+    filter.connect(master);
+    hum.connect(humLevel);
+    humLevel.connect(master);
+    master.connect(context.destination);
+    source.start(startsAt);
+    hum.start(startsAt);
+    furnaceAmbience = { source, hum, master };
+  }
+
+  function stopFurnaceAmbience() {
+    if (!furnaceAmbience || !audioContext) return;
+    const ambience = furnaceAmbience;
+    furnaceAmbience = null;
+    const stopsAt = audioContext.currentTime + 0.16;
+    ambience.master.gain.cancelScheduledValues(audioContext.currentTime);
+    ambience.master.gain.setValueAtTime(ambience.master.gain.value, audioContext.currentTime);
+    ambience.master.gain.linearRampToValueAtTime(0.0001, stopsAt);
+    ambience.source.stop(stopsAt);
+    ambience.hum.stop(stopsAt);
   }
 
   function key(row, col) {
@@ -489,7 +637,7 @@
         gearLabel: `${piece.size ? `${piece.size} ` : ""}${piece.type} gear`,
         direction: coil.direction > 0 ? "clockwise" : "counterclockwise",
       });
-      playTone(115 + index * 35, 0.14);
+      playCoilSlipSound();
     });
     validateBoardState(LEVELS[currentLevel], pieces);
     return slips;
@@ -953,10 +1101,7 @@
       gear.turnAnimation = turnAmount;
     });
     moves += 1;
-    playTone(170 + piece.rotation * 22, 0.055);
-    gearRotations.slice(1).forEach(({ gear }, index) => {
-      window.setTimeout(() => playTone(110 + gear.rotation * 18, 0.06), (index + 1) * 45);
-    });
+    playGearSound(gearRotations);
     updateStats();
     renderBoard();
     if (keepFocus) {
@@ -1263,7 +1408,7 @@
     if (!independentBellows() || !bladderActive || completed.has(currentLevel)) return;
     bellowsStates[index] = !bellowsStates[index];
     if (bellowsStates[index]) bellowsUsed[index] = true;
-    playTone(bellowsStates[index] ? 205 : 125, 0.075);
+    playBellowsSound(bellowsStates[index]);
     renderBoard();
     const connected = connectedCells();
     const hearthsFed = connectedHearthCount(connected);
@@ -1274,7 +1419,7 @@
   function toggleBladder() {
     if (completed.has(currentLevel)) return;
     bladderActive = !bladderActive;
-    playTone(bladderActive ? 240 : 130, 0.1);
+    playBladderSound(bladderActive);
     renderBoard();
     if (!completed.has(currentLevel)) {
       const connected = connectedCells();
@@ -1311,8 +1456,7 @@
     gameMessage.className = "message is-success";
     nextButton.hidden = currentLevel === LEVELS.length - 1;
     updateHoldProgress();
-    playTone(392, 0.2);
-    window.setTimeout(() => playTone(523, 0.24), 100);
+    playCompletionSound();
     renderCampaign();
     renderBoard();
   }
@@ -1575,12 +1719,14 @@
     levelSelectButton.setAttribute("aria-expanded", "false");
     mainMenu.hidden = true;
     gameScreen.hidden = false;
+    startFurnaceAmbience();
     startTimer();
     menuReturnButton.focus();
   }
 
   function showMainMenu() {
     window.clearInterval(timer);
+    stopFurnaceAmbience();
     if (!completed.has(currentLevel)) {
       holdStartedAt = null;
       holdSeconds = 0;
@@ -1625,7 +1771,23 @@
     soundEnabled = !soundEnabled;
     soundButton.setAttribute("aria-pressed", String(soundEnabled));
     soundLabel.textContent = soundEnabled ? "Sound on" : "Sound off";
-    if (soundEnabled) playTone(440, 0.12);
+    if (soundEnabled) {
+      playTone(440, 0.12);
+      startFurnaceAmbience();
+    } else {
+      stopFurnaceAmbience();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!soundEnabled || !(event.target instanceof Element)) return;
+    const button = event.target.closest("button");
+    if (!button || button.disabled || button === soundButton || button.id === "bladder-button"
+      || button.classList.contains("gear-button") || button.classList.contains("bellows-toggle")) return;
+    playMechanicalClick();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopFurnaceAmbience();
+    else startFurnaceAmbience();
   });
   storyButton.addEventListener("click", showStory);
   storyClose.addEventListener("click", () => storyDialog.close());
