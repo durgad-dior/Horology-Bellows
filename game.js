@@ -10,22 +10,18 @@
 
   const LEVELS = [
     {
-      name: "The First Hearth",
-      source: [0, 2],
-      target: [4, 2],
+      name: "The First Spark",
+      rows: 3,
+      cols: 3,
+      intro: "Your first lesson in the clockwork forge: connect the bellows to the hearth with two simple gears, then hold the airflow steady as the forge warms.",
+      objective: "Pressurize the single air bladder, align the two gears, and keep airflow steady until the hearth reaches 75°C. There are no active mainspring coil hazards in this lesson.",
+      source: [0, 1],
+      target: [2, 2],
       sourceDirection: 2,
       targetDirection: 0,
       pieces: [
-        { row: 1, col: 2, type: "elbow", rotation: 2, solution: 0, path: true },
-        { row: 1, col: 3, type: "elbow", rotation: 0, solution: 2, path: true },
-        { row: 2, col: 3, type: "straight", rotation: 1, solution: 0, path: true },
-        { row: 3, col: 3, type: "elbow", rotation: 1, solution: 3, path: true },
-        { row: 3, col: 2, type: "elbow", rotation: 3, solution: 1, path: true },
-        { row: 0, col: 0, type: "tee", rotation: 1 },
-        { row: 2, col: 1, type: "elbow", rotation: 0 },
-        { row: 4, col: 0, type: "straight", rotation: 2 },
-        { row: 2, col: 4, type: "elbow", rotation: 3 },
-        { row: 4, col: 4, type: "tee", rotation: 0 },
+        { row: 1, col: 1, type: "elbow", rotation: 3, solution: 0, path: true },
+        { row: 1, col: 2, type: "elbow", rotation: 1, solution: 2, path: true },
       ],
     },
     {
@@ -79,8 +75,10 @@
   const COOLING_RATE = 2;
   const PORT_CLASSES = ["north", "east", "south", "west"];
   const board = document.querySelector("#board");
+  const introCopy = document.querySelector("#intro-copy");
   const chamberIndex = document.querySelector("#chamber-index");
   const chamberName = document.querySelector("#chamber-name");
+  const objectiveCopy = document.querySelector("#objective-copy");
   const statusLabel = document.querySelector("#status-label");
   const moveCount = document.querySelector("#move-count");
   const elapsedTime = document.querySelector("#elapsed-time");
@@ -186,6 +184,8 @@
 
   function connectedCells() {
     const level = LEVELS[currentLevel];
+    const rows = level.rows || 5;
+    const cols = level.cols || 5;
     const visited = new Set([key(level.source[0], level.source[1])]);
     if (!bladderActive) return visited;
     const queue = [[level.source[0], level.source[1]]];
@@ -199,7 +199,7 @@
       for (const direction of openPorts) {
         const nextRow = row + DIRECTIONS[direction].row;
         const nextCol = col + DIRECTIONS[direction].col;
-        if (nextRow < 0 || nextRow > 4 || nextCol < 0 || nextCol > 4) continue;
+        if (nextRow < 0 || nextRow >= rows || nextCol < 0 || nextCol >= cols) continue;
 
         const neighborKey = key(nextRow, nextCol);
         const neighbor = pieceAt(nextRow, nextCol);
@@ -216,12 +216,17 @@
   }
 
   function renderBoard() {
+    const level = LEVELS[currentLevel];
+    const rows = level.rows || 5;
+    const cols = level.cols || 5;
     const connected = connectedCells();
     updateBladder();
     const cells = [];
 
-    for (let row = 0; row < 5; row += 1) {
-      for (let col = 0; col < 5; col += 1) {
+    board.style.gridTemplate = `repeat(${rows}, 1fr) / repeat(${cols}, 1fr)`;
+    board.setAttribute("aria-label", `${rows} by ${cols} gear puzzle board`);
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < cols; col += 1) {
         const piece = pieceAt(row, col);
         const endpoint = endpointAt(row, col);
         const cellKey = key(row, col);
@@ -524,6 +529,10 @@
     seconds = 0;
     chamberIndex.textContent = String(index + 1).padStart(2, "0");
     chamberName.textContent = LEVELS[index].name;
+    introCopy.textContent = LEVELS[index].intro
+      || "Rebalance the clockwork forge. Guide the bellows' pressure through the gears and into each linked hearth.";
+    objectiveCopy.textContent = LEVELS[index].objective
+      || `Activate the air bladder, align the ports to feed the hearth, then keep airflow steady until it reaches ${HEARTH_TEMPERATURE_TARGET}°C.`;
     gameMessage.textContent = completed.has(index)
       ? "This hearth is restored."
       : `Activate the air bladder, route pressure to the hearth, and keep it flowing until ${HEARTH_TEMPERATURE_TARGET}°C.`;
