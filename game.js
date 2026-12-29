@@ -72,6 +72,33 @@
         { row: 3, col: 4, type: "elbow", rotation: 0, solution: 3, path: true },
       ],
     },
+    {
+      name: "The Grand Escapement",
+      intro: "A central escapement divides pressure between two gear trains. Each train pairs a large driving wheel with smaller linked gears that turn in alternating directions.",
+      objective: "Activate the bladder. Turn the central tee to split pressure, then turn one large gear in each linked train. Pale outlines mark meshed gears; linked wheels turn in alternating directions. Keep both routes connected until the shared forge reaches 75°C.",
+      startMessage: "Pressurize the bladder and turn the central tee. Then turn one large gear in each pale-outlined train; its medium and small partners follow in alternating directions. Both hearths need pressure.",
+      completionMessage: "SUCCESS! The great escapement drove both pressure pathways and warmed the hearths together.",
+      source: [0, 2],
+      targets: [[4, 1], [4, 3]],
+      sourceDirection: 2,
+      targetDirection: 0,
+      holdDurationSeconds: 3,
+      gearLinks: [
+        [[1, 1], [2, 1]],
+        [[2, 1], [3, 1]],
+        [[1, 3], [2, 3]],
+        [[2, 3], [3, 3]],
+      ],
+      pieces: [
+        { row: 1, col: 2, type: "tee", rotation: 3, solution: 0, path: true },
+        { row: 1, col: 1, type: "elbow", rotation: 0, solution: 1, size: "large", path: true },
+        { row: 2, col: 1, type: "straight", rotation: 1, solution: 0, size: "medium", path: true },
+        { row: 3, col: 1, type: "straight", rotation: 3, solution: 0, size: "small", path: true },
+        { row: 1, col: 3, type: "elbow", rotation: 1, solution: 2, size: "large", path: true },
+        { row: 2, col: 3, type: "straight", rotation: 1, solution: 0, size: "medium", path: true },
+        { row: 3, col: 3, type: "straight", rotation: 3, solution: 0, size: "small", path: true },
+      ],
+    },
   ];
 
   const BASE_PORTS = {
@@ -338,18 +365,20 @@
 
         if (piece) {
           const isMeshed = meshedPartners(piece).length > 0;
+          const gearSizeClass = piece.size ? ` is-${piece.size}` : "";
+          const gearLabel = `${piece.size ? `${piece.size} ` : ""}${piece.type} gear`;
           const button = document.createElement("button");
           button.type = "button";
           const turnClass = piece.turnAnimation > 0 ? " is-turning-clockwise" : piece.turnAnimation < 0 ? " is-turning-counterclockwise" : "";
-          button.className = `gear-button${isConnected ? " is-powered" : ""}${selectedGear === cellKey ? " is-selected" : ""}${isMeshed ? " is-meshed" : ""}${turnClass}`;
+          button.className = `gear-button${gearSizeClass}${isConnected ? " is-powered" : ""}${selectedGear === cellKey ? " is-selected" : ""}${isMeshed ? " is-meshed" : ""}${turnClass}`;
           button.dataset.row = String(row);
           button.dataset.col = String(col);
           const meshDescription = isMeshed ? " Interlocked with neighboring gears; turning transfers momentum." : "";
-          button.setAttribute("aria-label", `${piece.type} gear at row ${row + 1}, column ${col + 1}.${meshDescription} Turn clockwise or counterclockwise.`);
+          button.setAttribute("aria-label", `${gearLabel} at row ${row + 1}, column ${col + 1}.${meshDescription} Turn clockwise or counterclockwise.`);
           button.setAttribute("aria-pressed", String(selectedGear === cellKey));
           button.setAttribute("aria-keyshortcuts", "ArrowRight ArrowLeft Enter Space");
           button.title = isMeshed
-            ? "Interlocked gear train: turning transfers momentum through its connected gears"
+            ? `${piece.size ? `${piece.size} gear. ` : ""}Interlocked gear train: turning transfers momentum through its connected gears`
             : "Click to turn clockwise; right-click to turn counterclockwise";
           button.disabled = completed.has(currentLevel);
           button.addEventListener("focus", () => selectGear(piece));

@@ -270,6 +270,9 @@ h1 em { color: var(--brass-light); font-weight: 500; }
   transition: transform .24s cubic-bezier(.2, .75, .25, 1), scale .12s ease;
 }
 
+.gear-button.is-large .gear-wheel { width: 94%; }
+.gear-button.is-small .gear-wheel { width: 60%; }
+
 .gear-wheel::before {
   content: "";
   position: absolute;
