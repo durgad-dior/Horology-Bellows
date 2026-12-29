@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111a1b">
+    <meta name="description" content="Align the brass gears and bring the old clockwork bellows back to life.">
+    <title>Horology Bellows — A Clockwork Puzzle</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="masthead">
+        <a class="wordmark" href="#" aria-label="Horology Bellows home">
+          <span class="wordmark-mark" aria-hidden="true">H</span>
+          <span>HOROLOGY<br><strong>BELLOWS</strong></span>
+        </a>
+        <div class="edition">A CLOCKWORK PUZZLE <span>·</span> VOL. I</div>
+        <div class="masthead-rule" aria-hidden="true"></div>
+      </header>
+
+      <section class="intro" aria-labelledby="game-title">
+        <div class="eyebrow"><span class="eyebrow-line"></span> THE WATCHMAKER'S WORKSHOP</div>
+        <h1 id="game-title">A little <em>time</em><br class="mobile-break"> to mend.</h1>
+        <p class="intro-copy">Turn the loose gears until the mainspring's pulse reaches the bellows. Every tooth has its place.</p>
+      </section>
+
+      <section class="game-layout" aria-label="Clockwork puzzle">
+        <section class="workbench" aria-label="Puzzle board">
+          <div class="bench-top">
+            <div class="chamber-heading">
+              <span class="chamber-index" id="chamber-index">01</span>
+              <div>
+                <p class="micro-label">CURRENT CHAMBER</p>
+                <h2 id="chamber-name">The First Tick</h2>
+              </div>
+            </div>
+            <div class="live-status"><span class="status-dot" aria-hidden="true"></span><span id="status-label">UNWOUND</span></div>
+          </div>
+
+          <div class="board-frame">
+            <div class="board" id="board" role="group" aria-label="Gear puzzle board"></div>
+            <div class="board-caption"><span>SPRING DRIVE</span><span>✦</span><span>BELLOWS</span></div>
+          </div>
+
+          <div class="board-footer">
+            <div class="legend"><span class="legend-dot spring-dot" aria-hidden="true"></span> POWER SOURCE <span class="legend-separator">/</span> <span class="legend-dot bellows-dot" aria-hidden="true"></span> DESTINATION</div>
+            <span class="turn-tip"><kbd>←</kbd><kbd>→</kbd> TURN</span>
+          </div>
+        </section>
+
+        <aside class="side-panel" aria-label="Puzzle controls and progress">
+          <div class="panel-section">
+            <p class="micro-label">THE OBJECTIVE</p>
+            <p class="objective-copy">Connect the <strong>mainspring</strong> to the <strong>bellows</strong>. Click a gear to turn it clockwise, or use the arrow keys.</p>
+          </div>
+
+          <div class="stats-row" aria-label="Current puzzle statistics">
+            <div class="stat"><span class="micro-label">TURNS</span><strong id="move-count">00</strong></div>
+            <div class="stat"><span class="micro-label">ELAPSED</span><strong id="elapsed-time">00:00</strong></div>
+          </div>
+
+          <div class="control-row">
+            <button class="button button-muted" id="reset-button" type="button">
+              <span aria-hidden="true">↺</span> Reset
+            </button>
+            <button class="button button-brass" id="hint-button" type="button">
+              <span aria-hidden="true">✦</span> Hint
+            </button>
+          </div>
+
+          <p class="message" id="game-message" aria-live="polite">The old mechanism is waiting.</p>
+
+          <div class="campaign">
+            <div class="campaign-heading">
+              <p class="micro-label">THE WATCH</p>
+              <span id="campaign-progress">0 / 3 RESTORED</span>
+            </div>
+            <div class="level-list" id="level-list" aria-label="Chambers"></div>
+          </div>
+
+          <div class="next-wrap">
+            <button class="button button-next" id="next-button" type="button" hidden>
+              Next chamber <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </aside>
+      </section>
+
+      <footer class="footer">
+        <span>BUILT FOR THE CURIOUS &amp; THE PATIENT</span>
+        <span>EST. SOMEWHERE IN TIME <span class="footer-star">✳</span></span>
+      </footer>
+    </main>
+  </body>
+</html>

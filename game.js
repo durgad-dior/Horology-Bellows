@@ -1,0 +1,362 @@
+(() => {
+  "use strict";
+
+  const DIRECTIONS = [
+    { name: "north", row: -1, col: 0 },
+    { name: "east", row: 0, col: 1 },
+    { name: "south", row: 1, col: 0 },
+    { name: "west", row: 0, col: -1 },
+  ];
+
+  const LEVELS = [
+    {
+      name: "The First Tick",
+      source: [0, 2],
+      target: [4, 2],
+      sourceDirection: 2,
+      targetDirection: 0,
+      pieces: [
+        { row: 1, col: 2, type: "elbow", rotation: 2, solution: 0, path: true },
+        { row: 1, col: 3, type: "elbow", rotation: 0, solution: 2, path: true },
+        { row: 2, col: 3, type: "straight", rotation: 1, solution: 0, path: true },
+        { row: 3, col: 3, type: "elbow", rotation: 1, solution: 3, path: true },
+        { row: 3, col: 2, type: "elbow", rotation: 3, solution: 1, path: true },
+        { row: 0, col: 0, type: "tee", rotation: 1 },
+        { row: 2, col: 1, type: "elbow", rotation: 0 },
+        { row: 4, col: 0, type: "straight", rotation: 2 },
+        { row: 2, col: 4, type: "elbow", rotation: 3 },
+        { row: 4, col: 4, type: "tee", rotation: 0 },
+      ],
+    },
+    {
+      name: "The Quiet Hour",
+      source: [0, 1],
+      target: [4, 3],
+      sourceDirection: 2,
+      targetDirection: 0,
+      pieces: [
+        { row: 1, col: 1, type: "elbow", rotation: 1, solution: 0, path: true },
+        { row: 1, col: 2, type: "elbow", rotation: 3, solution: 2, path: true },
+        { row: 2, col: 2, type: "straight", rotation: 1, solution: 0, path: true },
+        { row: 3, col: 2, type: "elbow", rotation: 2, solution: 0, path: true },
+        { row: 3, col: 3, type: "elbow", rotation: 0, solution: 2, path: true },
+        { row: 0, col: 4, type: "straight", rotation: 1 },
+        { row: 2, col: 0, type: "tee", rotation: 3 },
+        { row: 4, col: 1, type: "elbow", rotation: 1 },
+        { row: 4, col: 4, type: "tee", rotation: 2 },
+      ],
+    },
+    {
+      name: "The Last Breath",
+      source: [0, 3],
+      target: [4, 1],
+      sourceDirection: 2,
+      targetDirection: 0,
+      pieces: [
+        { row: 1, col: 3, type: "elbow", rotation: 1, solution: 3, path: true },
+        { row: 1, col: 2, type: "elbow", rotation: 0, solution: 1, path: true },
+        { row: 2, col: 2, type: "straight", rotation: 3, solution: 0, path: true },
+        { row: 3, col: 2, type: "elbow", rotation: 0, solution: 3, path: true },
+        { row: 3, col: 1, type: "elbow", rotation: 3, solution: 1, path: true },
+        { row: 0, col: 0, type: "tee", rotation: 1 },
+        { row: 2, col: 4, type: "straight", rotation: 2 },
+        { row: 4, col: 3, type: "elbow", rotation: 0 },
+        { row: 4, col: 4, type: "tee", rotation: 3 },
+      ],
+    },
+  ];
+
+  const BASE_PORTS = {
+    straight: [0, 2],
+    elbow: [0, 1],
+    tee: [0, 1, 3],
+    cross: [0, 1, 2, 3],
+  };
+  const PORT_CLASSES = ["north", "east", "south", "west"];
+  const board = document.querySelector("#board");
+  const chamberIndex = document.querySelector("#chamber-index");
+  const chamberName = document.querySelector("#chamber-name");
+  const statusLabel = document.querySelector("#status-label");
+  const moveCount = document.querySelector("#move-count");
+  const elapsedTime = document.querySelector("#elapsed-time");
+  const gameMessage = document.querySelector("#game-message");
+  const campaignProgress = document.querySelector("#campaign-progress");
+  const levelList = document.querySelector("#level-list");
+  const resetButton = document.querySelector("#reset-button");
+  const hintButton = document.querySelector("#hint-button");
+  const nextButton = document.querySelector("#next-button");
+
+  let currentLevel = 0;
+  let pieces = [];
+  let moves = 0;
+  let seconds = 0;
+  let completed = new Set();
+  let timer;
+
+  function key(row, col) {
+    return `${row},${col}`;
+  }
+
+  function portsFor(piece) {
+    return BASE_PORTS[piece.type].map((port) => (port + piece.rotation) % 4);
+  }
+
+  function pieceAt(row, col) {
+    return pieces.find((piece) => piece.row === row && piece.col === col);
+  }
+
+  function endpointAt(row, col) {
+    const level = LEVELS[currentLevel];
+    if (level.source[0] === row && level.source[1] === col) return "source";
+    if (level.target[0] === row && level.target[1] === col) return "target";
+    return null;
+  }
+
+  function endpointPorts(endpoint) {
+    const level = LEVELS[currentLevel];
+    return endpoint === "source"
+      ? [level.sourceDirection]
+      : endpoint === "target"
+        ? [level.targetDirection]
+        : [];
+  }
+
+  function connectedCells() {
+    const level = LEVELS[currentLevel];
+    const visited = new Set([key(level.source[0], level.source[1])]);
+    const queue = [[level.source[0], level.source[1]]];
+
+    while (queue.length) {
+      const [row, col] = queue.shift();
+      const here = pieceAt(row, col);
+      const hereEndpoint = endpointAt(row, col);
+      const openPorts = here ? portsFor(here) : endpointPorts(hereEndpoint);
+
+      for (const direction of openPorts) {
+        const nextRow = row + DIRECTIONS[direction].row;
+        const nextCol = col + DIRECTIONS[direction].col;
+        if (nextRow < 0 || nextRow > 4 || nextCol < 0 || nextCol > 4) continue;
+
+        const neighborKey = key(nextRow, nextCol);
+        const neighbor = pieceAt(nextRow, nextCol);
+        const neighborEndpoint = endpointAt(nextRow, nextCol);
+        const neighborPorts = neighbor ? portsFor(neighbor) : endpointPorts(neighborEndpoint);
+        if (!neighborPorts.includes((direction + 2) % 4) || visited.has(neighborKey)) continue;
+
+        visited.add(neighborKey);
+        queue.push([nextRow, nextCol]);
+      }
+    }
+
+    return visited;
+  }
+
+  function renderBoard() {
+    const connected = connectedCells();
+    const cells = [];
+
+    for (let row = 0; row < 5; row += 1) {
+      for (let col = 0; col < 5; col += 1) {
+        const piece = pieceAt(row, col);
+        const endpoint = endpointAt(row, col);
+        const isConnected = connected.has(key(row, col));
+        const cell = document.createElement("div");
+        cell.className = `cell${piece ? " is-gear" : endpoint ? " is-endpoint" : " is-empty"}${isConnected ? " is-powered" : ""}`;
+
+        if (piece) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `gear-button${isConnected ? " is-powered" : ""}`;
+          button.setAttribute("aria-label", `${piece.type} gear at row ${row + 1}, column ${col + 1}. Turn clockwise.`);
+          button.setAttribute("aria-keyshortcuts", "ArrowRight ArrowLeft");
+          button.title = "Click to turn clockwise; right-click to turn counterclockwise";
+          button.disabled = completed.has(currentLevel);
+          button.addEventListener("click", () => rotatePiece(piece, 1));
+          button.addEventListener("contextmenu", (event) => {
+            event.preventDefault();
+            rotatePiece(piece, -1);
+          });
+
+          const wheel = document.createElement("span");
+          wheel.className = "gear-wheel";
+          wheel.style.transform = `rotate(${piece.rotation * 90}deg)`;
+          for (const port of BASE_PORTS[piece.type]) {
+            const marker = document.createElement("span");
+            marker.className = `gear-port ${PORT_CLASSES[port]}`;
+            marker.setAttribute("aria-hidden", "true");
+            wheel.append(marker);
+          }
+          button.append(wheel);
+          cell.append(button);
+        } else if (endpoint) {
+          const badge = document.createElement("div");
+          badge.className = `endpoint${endpoint === "target" ? " is-target" : ""}`;
+          badge.setAttribute("aria-label", endpoint === "source" ? "Mainspring source" : "Bellows destination");
+          const icon = document.createElement("span");
+          icon.className = "endpoint-icon";
+          icon.setAttribute("aria-hidden", "true");
+          icon.textContent = endpoint === "source" ? "✳" : "❋";
+          const label = document.createElement("span");
+          label.className = "endpoint-label";
+          label.textContent = endpoint === "source" ? "SPRING" : "BELLOWS";
+          const port = document.createElement("span");
+          const direction = endpoint === "source" ? LEVELS[currentLevel].sourceDirection : LEVELS[currentLevel].targetDirection;
+          port.className = `endpoint-port ${PORT_CLASSES[direction]}`;
+          port.setAttribute("aria-hidden", "true");
+          badge.append(icon, label, port);
+          cell.append(badge);
+        }
+
+        cells.push(cell);
+      }
+    }
+
+    board.replaceChildren(...cells);
+    const solved = connected.has(key(LEVELS[currentLevel].target[0], LEVELS[currentLevel].target[1]));
+    updateStatus(solved);
+    if (solved) completeLevel();
+  }
+
+  function rotatePiece(piece, amount) {
+    if (completed.has(currentLevel)) return;
+    piece.rotation = (piece.rotation + amount + 4) % 4;
+    moves += 1;
+    updateStats();
+    renderBoard();
+  }
+
+  function updateStatus(solved) {
+    statusLabel.textContent = solved ? "IN MOTION" : "UNWOUND";
+    statusLabel.parentElement.classList.toggle("is-powered", solved);
+  }
+
+  function completeLevel() {
+    if (completed.has(currentLevel)) return;
+    completed.add(currentLevel);
+    gameMessage.textContent = currentLevel === LEVELS.length - 1
+      ? "The bellows breathe again. The watch is whole."
+      : "The mechanism catches. The bellows breathe.";
+    gameMessage.className = "message is-success";
+    nextButton.hidden = currentLevel === LEVELS.length - 1;
+    renderCampaign();
+    renderBoard();
+  }
+
+  function renderCampaign() {
+    levelList.replaceChildren();
+    LEVELS.forEach((level, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = `level-button${index === currentLevel ? " is-current" : ""}${completed.has(index) ? " is-complete" : ""}`;
+      button.disabled = index > 0 && !completed.has(index - 1);
+      button.setAttribute("aria-current", index === currentLevel ? "step" : "false");
+      const number = document.createElement("span");
+      number.className = "level-number";
+      number.textContent = String(index + 1).padStart(2, "0");
+      const name = document.createElement("span");
+      name.className = "level-name";
+      name.textContent = level.name;
+      const mark = document.createElement("span");
+      mark.className = "level-mark";
+      mark.setAttribute("aria-hidden", "true");
+      mark.textContent = completed.has(index) ? "✓" : "";
+      button.append(number, name, mark);
+      button.addEventListener("click", () => loadLevel(index));
+      levelList.append(button);
+    });
+    campaignProgress.textContent = `${completed.size} / ${LEVELS.length} RESTORED`;
+  }
+
+  function formatTime(value) {
+    const minutes = Math.floor(value / 60).toString().padStart(2, "0");
+    const remaining = (value % 60).toString().padStart(2, "0");
+    return `${minutes}:${remaining}`;
+  }
+
+  function updateStats() {
+    moveCount.textContent = String(moves).padStart(2, "0");
+    elapsedTime.textContent = formatTime(seconds);
+  }
+
+  function startTimer() {
+    window.clearInterval(timer);
+    timer = window.setInterval(() => {
+      if (completed.has(currentLevel)) return;
+      seconds += 1;
+      updateStats();
+    }, 1000);
+  }
+
+  function loadLevel(index) {
+    currentLevel = index;
+    pieces = LEVELS[index].pieces.map((piece) => ({
+      ...piece,
+      rotation: completed.has(index) ? piece.solution : piece.rotation,
+    }));
+    moves = 0;
+    seconds = 0;
+    chamberIndex.textContent = String(index + 1).padStart(2, "0");
+    chamberName.textContent = LEVELS[index].name;
+    gameMessage.textContent = completed.has(index) ? "This chamber is restored." : "The old mechanism is waiting.";
+    gameMessage.className = "message";
+    nextButton.hidden = true;
+    updateStats();
+    renderCampaign();
+    renderBoard();
+    startTimer();
+  }
+
+  function resetLevel() {
+    const wasCompleted = completed.delete(currentLevel);
+    loadLevel(currentLevel);
+    if (wasCompleted) {
+      renderCampaign();
+      gameMessage.textContent = "The chamber has been rewound.";
+    }
+  }
+
+  function showHint() {
+    if (completed.has(currentLevel)) {
+      gameMessage.textContent = "This chamber is already restored.";
+      gameMessage.className = "message";
+      return;
+    }
+
+    const piece = pieces.find((candidate) => {
+      if (!candidate.path) return false;
+      if (candidate.type === "straight") return candidate.rotation % 2 !== candidate.solution % 2;
+      return candidate.rotation !== candidate.solution;
+    });
+
+    if (!piece) {
+      gameMessage.textContent = "The gears are aligned. Check the power path.";
+      gameMessage.className = "message is-hint";
+      return;
+    }
+
+    const clockwise = (piece.solution - piece.rotation + 4) % 4;
+    const direction = clockwise <= 2 ? "clockwise" : "counterclockwise";
+    const label = piece.type === "straight" ? "straight gear" : `${piece.type} gear`;
+    gameMessage.textContent = `Try the ${label} at row ${piece.row + 1}, column ${piece.col + 1}; turn it ${direction}.`;
+    gameMessage.className = "message is-hint";
+  }
+
+  resetButton.addEventListener("click", resetLevel);
+  hintButton.addEventListener("click", showHint);
+  nextButton.addEventListener("click", () => {
+    if (currentLevel < LEVELS.length - 1) loadLevel(currentLevel + 1);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    const active = document.activeElement;
+    if (!active || !active.classList.contains("gear-button")) return;
+    event.preventDefault();
+    const rowCol = active.getAttribute("aria-label").match(/row (\d+), column (\d+)/);
+    if (!rowCol) return;
+    const piece = pieceAt(Number(rowCol[1]) - 1, Number(rowCol[2]) - 1);
+    if (piece) rotatePiece(piece, event.key === "ArrowRight" ? 1 : -1);
+  });
+
+  loadLevel(0);
+})();
