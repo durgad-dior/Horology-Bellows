@@ -442,12 +442,16 @@ kbd { min-width: 17px; padding: 2px 4px; border: 1px solid var(--line); border-r
 .hearth-temperature-card { min-width: 0; padding: 7px; border: 1px solid rgba(187, 146, 83, .2); background: rgba(8, 9, 8, .36); }
 .hearth-temperature-heading { display: flex; align-items: center; justify-content: space-between; gap: 4px; color: #937a54; font: 7px var(--mono); letter-spacing: .05em; }
 .hearth-temperature-heading strong { color: #b69a69; font: 500 11px var(--serif); }
-.hearth-temperature-track { height: 5px; margin-top: 6px; overflow: hidden; border: 1px solid rgba(187, 146, 83, .24); background: #17140f; }
+.hearth-temperature-track { height: 5px; position: relative; margin-top: 6px; overflow: hidden; border: 1px solid rgba(187, 146, 83, .24); background: #17140f; }
+.hearth-temperature-track::after { width: 1px; height: 100%; position: absolute; top: 0; left: var(--target-position); border-left: 1px dashed rgba(230, 202, 149, .8); content: ""; }
 .hearth-temperature-fill { width: 0; height: 100%; display: block; background: linear-gradient(90deg, #81402d, #e1a653); transition: width .45s ease; }
+.hearth-temperature-requirement { display: block; margin-top: 4px; color: #a48a61; font: 6px var(--mono); letter-spacing: .05em; }
 .hearth-temperature-state { display: block; margin-top: 5px; color: #77664b; font: 6px var(--mono); letter-spacing: .05em; }
 .hearth-temperature-card.is-powered .hearth-temperature-state { color: #bb8954; }
 .hearth-temperature-card.is-hot { border-color: rgba(224, 160, 81, .55); }
 .hearth-temperature-card.is-hot .hearth-temperature-heading strong { color: #e8ad64; }
+.hearth-temperature-card.is-below-target .hearth-temperature-state { color: #bd7658; }
+.hearth-temperature-card.is-below-target.is-powered .hearth-temperature-state { color: #d38c63; }
 
 .stats-row { display: grid; grid-template-columns: 1fr 1fr; margin-top: 24px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .stat + .stat { padding-left: 18px; border-left: 1px solid var(--line); }

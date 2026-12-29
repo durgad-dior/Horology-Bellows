@@ -136,15 +136,15 @@
             </div>
             <div class="temperature-track" id="temperature-meter" role="meter" aria-label="Hearth temperature" aria-valuemin="20" aria-valuemax="100" aria-valuenow="20" aria-valuetext="20 degrees Celsius, cold">
               <span class="temperature-fill" id="temperature-fill"></span>
-              <span class="temperature-target" aria-hidden="true"></span>
+              <span class="temperature-target" id="temperature-target" aria-hidden="true"></span>
             </div>
             <div class="temperature-footer">
               <span id="temperature-status">COLD</span>
-              <span>75°C TO RESTORE</span>
+              <span id="temperature-target-label">75°C TO RESTORE</span>
             </div>
             <div class="hold-progress" id="hold-progress" hidden>
               <div class="hold-progress-label">
-                <span>HOLD AT 75°C</span>
+                <span id="hold-label">HOLD AT 75°C</span>
                 <strong id="hold-count">0 / 3 SEC</strong>
               </div>
               <div class="hold-track" id="hold-track" role="progressbar" aria-label="Time held at target temperature" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" aria-valuetext="0 of 3 seconds held at 75 degrees Celsius">
@@ -238,7 +238,7 @@
             <article class="guide-item">
               <span class="guide-index">04 · HEAT</span>
               <h3>Hearth temperature</h3>
-              <p>Hearths warm only when complete routes deliver hot air to every destination in the chamber. Keep every branch connected; interrupted pressure lets the forge cool.</p>
+              <p>Each hearth has its own temperature gauge and target. A hearth warms only while its route carries pressure and cools when that route breaks. In The Burning Forge, meet both individual targets and hold both routes steady for 3 seconds.</p>
             </article>
             <article class="guide-item guide-item-wide">
               <span class="guide-index">05 · STORED ENERGY</span>

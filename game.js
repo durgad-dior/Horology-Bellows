@@ -50,14 +50,16 @@
     },
     {
       name: "The Burning Forge",
-      intro: "Two bellows feed separate routes through the forge. Each hearth has its own temperature; keep pressure flowing to both until every hearth reaches its target.",
-      objective: "The air bladder drives both bellows. Align each route to its hearth and keep every pressure path active until each hearth reaches 75°C. A broken route cools that hearth.",
-      startMessage: "Pressurize the bladder, align both bellows routes, then watch each hearth's temperature. Keep both paths supplied until both reach 75°C.",
-      completionMessage: "SUCCESS! Both hearths reached 75°C with pressure from their bellows.",
+      intro: "Two bellows feed separate routes through the forge. Each hearth has its own temperature and target; hold both routes steady to balance the hotter and cooler chambers.",
+      objective: "The air bladder drives both bellows. Hearth 1 must reach 75°C and Hearth 2 must reach 90°C. Keep both pressure paths connected and every hearth at its own target for 3 seconds; a broken route cools that hearth and resets the hold.",
+      startMessage: "Pressurize the bladder and align both routes. Bring Hearth 1 to 75°C and Hearth 2 to 90°C, then keep both supplied for 3 seconds.",
+      completionMessage: "SUCCESS! Both hearths held at their individual targets with steady pressure for 3 seconds.",
       sources: [[0, 1], [0, 3]],
       sourceDirections: [2, 2],
       targets: [[3, 1], [3, 3]],
       targetDirections: [1, 1],
+      hearthTemperatureTargets: [75, 90],
+      holdDurationSeconds: 3,
       independentHearthTemperatures: true,
       pieces: [
         { row: 1, col: 1, type: "elbow", rotation: 3, solution: 0, path: true },
@@ -102,12 +104,15 @@
   const feedTarget = document.querySelector("#feed-target");
   const temperaturePanel = document.querySelector("#temperature-panel");
   const temperatureMeter = document.querySelector("#temperature-meter");
+  const temperatureTarget = document.querySelector("#temperature-target");
+  const temperatureTargetLabel = document.querySelector("#temperature-target-label");
   const hearthTemperatureList = document.querySelector("#hearth-temperature-list");
   const temperatureLabel = document.querySelector("#temperature-label");
   const temperatureFill = document.querySelector("#temperature-fill");
   const temperatureValue = document.querySelector("#temperature-value");
   const temperatureStatus = document.querySelector("#temperature-status");
   const holdProgress = document.querySelector("#hold-progress");
+  const holdLabel = document.querySelector("#hold-label");
   const holdTrack = document.querySelector("#hold-track");
   const holdFill = document.querySelector("#hold-fill");
   const holdCount = document.querySelector("#hold-count");
@@ -205,9 +210,20 @@
     return Boolean(LEVELS[currentLevel].independentHearthTemperatures);
   }
 
+  function hearthTemperatureTarget(index) {
+    const targets = LEVELS[currentLevel].hearthTemperatureTargets;
+    return targets ? targets[index] : HEARTH_TEMPERATURE_TARGET;
+  }
+
   function everyHearthAtTarget() {
     return hearthTemperatures.length === targetCells().length
-      && hearthTemperatures.every((value) => value >= HEARTH_TEMPERATURE_TARGET);
+      && hearthTemperatures.every((value, index) => value >= hearthTemperatureTarget(index));
+  }
+
+  function requiredTemperatureSummary() {
+    return independentHearthTemperatures()
+      ? targetCells().map((_, index) => `Hearth ${index + 1}: ${hearthTemperatureTarget(index)}°C`).join(", ")
+      : `${HEARTH_TEMPERATURE_TARGET}°C`;
   }
 
   function connectedHearthCount(connected) {
@@ -364,7 +380,9 @@
             .findIndex(([endpointRow, endpointCol]) => endpointRow === row && endpointCol === col);
           const endpointName = endpoint === "source" ? "Bellows" : "Hearth";
           badge.setAttribute("aria-label", targetCells().length > 1 || sourceCells().length > 1
-            ? `${endpointName} ${endpointIndex + 1}, ${endpoint === "source" ? "pressure source" : "destination"}`
+            ? endpoint === "target"
+              ? `${endpointName} ${endpointIndex + 1}, destination, required temperature ${hearthTemperatureTarget(endpointIndex)} degrees Celsius`
+              : `${endpointName} ${endpointIndex + 1}, pressure source`
             : endpoint === "source" ? "Bellows pressure source" : "Linked hearth destination");
           const icon = document.createElement("span");
           icon.className = endpoint === "source" ? "endpoint-icon bellows-icon" : "endpoint-icon";
@@ -406,7 +424,7 @@
     });
     const hearthCount = connectedHearthCount(connected);
     const allHearthsReached = hearthCount === targetCells().length;
-    refreshHoldProgress(allHearthsReached);
+    refreshHoldProgress(allHearthsReached && everyHearthAtTarget());
     updateStatus(hearthCount);
     updateTemperature(hearthCount, connected);
     if (!requiredHoldSeconds() && allHearthsReached && everyHearthAtTarget()) completeLevel();
@@ -453,9 +471,9 @@
       const flowMessage = !bladderActive
         ? "Activate the air bladder to test the pressure path."
         : allHearthsReached
-          ? requiredHoldSeconds() && temperature >= HEARTH_TEMPERATURE_TARGET
-            ? `Target reached. Hold airflow steady for ${requiredHoldSeconds()} seconds.`
-            : `Pressure reaches the ${destinationLabel} at ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+          ? requiredHoldSeconds() && everyHearthAtTarget()
+            ? `${independentHearthTemperatures() ? "Every hearth has met its target. Keep both pressure routes steady" : "Target reached. Hold airflow steady"} for ${requiredHoldSeconds()} seconds.`
+            : `Pressure reaches the ${destinationLabel} at ${Math.round(temperature)}°C. Keep airflow steady until ${requiredTemperatureSummary()}.`
           : hearthsFed > 0
             ? `Pressure reaches ${hearthsFed} of ${targetCells().length} hearths; align the branch to feed the others.`
           : connectedGears > 0
@@ -476,7 +494,7 @@
     statusLabel.textContent = completed.has(currentLevel)
       ? "FORGE RESTORED"
       : allHearthsReached
-        ? temperature >= HEARTH_TEMPERATURE_TARGET ? `${hearthStatus} WARM` : `${hearthStatus} HEATING`
+        ? everyHearthAtTarget() ? `${hearthStatus} WARM` : `${hearthStatus} HEATING`
         : hearthsFed > 0
           ? `${hearthsFed}/${totalHearths} HEARTHS FED`
         : bladderActive
@@ -497,12 +515,16 @@
 
     const cards = targetCells().map(([row, col], index) => {
       const currentTemperature = hearthTemperatures[index] || AMBIENT_TEMPERATURE;
+      const target = hearthTemperatureTarget(index);
       const isFed = connected.has(key(row, col));
+      const isAtTarget = currentTemperature >= target;
       const state = isFed
-        ? currentTemperature >= HEARTH_TEMPERATURE_TARGET ? "AIR FLOWING · TARGET" : "AIR FLOWING"
-        : currentTemperature > AMBIENT_TEMPERATURE ? "COOLING · NO FLOW" : "NO PRESSURE";
+        ? isAtTarget ? "FLOWING · TARGET MET" : `FLOWING · BELOW ${target}°C`
+        : currentTemperature > AMBIENT_TEMPERATURE
+          ? isAtTarget ? "COOLING · AT TARGET" : `COOLING · BELOW ${target}°C`
+          : `NO PRESSURE · BELOW ${target}°C`;
       const card = document.createElement("div");
-      card.className = `hearth-temperature-card${isFed ? " is-powered" : ""}${currentTemperature >= HEARTH_TEMPERATURE_TARGET ? " is-hot" : ""}`;
+      card.className = `hearth-temperature-card${isFed ? " is-powered" : ""}${isAtTarget ? " is-hot" : " is-below-target"}`;
       const heading = document.createElement("div");
       heading.className = "hearth-temperature-heading";
       const label = document.createElement("span");
@@ -514,11 +536,12 @@
       const meter = document.createElement("div");
       meter.className = "hearth-temperature-track";
       meter.setAttribute("role", "meter");
-      meter.setAttribute("aria-label", `Hearth ${index + 1} temperature`);
+      meter.setAttribute("aria-label", `Hearth ${index + 1} temperature, target ${target} degrees Celsius`);
       meter.setAttribute("aria-valuemin", String(AMBIENT_TEMPERATURE));
       meter.setAttribute("aria-valuemax", String(MAX_TEMPERATURE));
       meter.setAttribute("aria-valuenow", String(Math.round(currentTemperature)));
-      meter.setAttribute("aria-valuetext", `${Math.round(currentTemperature)} degrees Celsius, ${state.toLowerCase()}`);
+      meter.setAttribute("aria-valuetext", `${Math.round(currentTemperature)} degrees Celsius; target ${target} degrees; ${state.toLowerCase()}`);
+      meter.style.setProperty("--target-position", `${((target - AMBIENT_TEMPERATURE) / (MAX_TEMPERATURE - AMBIENT_TEMPERATURE)) * 100}%`);
       const fill = document.createElement("span");
       fill.className = "hearth-temperature-fill";
       fill.style.width = `${Math.max(0, Math.min(100,
@@ -526,10 +549,13 @@
       ))}%`;
       meter.append(fill);
 
+      const requirement = document.createElement("span");
+      requirement.className = "hearth-temperature-requirement";
+      requirement.textContent = `TARGET ${target}°C`;
       const stateLabel = document.createElement("span");
       stateLabel.className = "hearth-temperature-state";
       stateLabel.textContent = state;
-      card.append(heading, meter, stateLabel);
+      card.append(heading, meter, requirement, stateLabel);
       return card;
     });
     hearthTemperatureList.replaceChildren(...cards);
@@ -537,6 +563,7 @@
 
   function updateTemperature(hearthsFed, connected) {
     const allHearthsReached = hearthsFed === targetCells().length;
+    const allTargetsMet = everyHearthAtTarget();
     const roundedTemperature = Math.round(temperature);
     const fillPercent = Math.max(0, Math.min(100,
       ((temperature - AMBIENT_TEMPERATURE) / (MAX_TEMPERATURE - AMBIENT_TEMPERATURE)) * 100,
@@ -546,7 +573,7 @@
       : hearthsFed > 0 && !allHearthsReached
         ? "partial flow"
         : allHearthsReached
-        ? temperature >= HEARTH_TEMPERATURE_TARGET
+        ? allTargetsMet
           ? requiredHoldSeconds() > holdSeconds ? "holding" : "target reached"
           : "heating"
         : temperature > AMBIENT_TEMPERATURE
@@ -560,20 +587,28 @@
       ? `${roundedTemperature} degrees Celsius, coolest hearth, ${state}`
       : `${roundedTemperature} degrees Celsius, ${state}`);
     temperatureStatus.textContent = state.toUpperCase();
-    temperaturePanel.classList.toggle("is-heating", allHearthsReached && temperature < HEARTH_TEMPERATURE_TARGET);
-    temperaturePanel.classList.toggle("is-hot", temperature >= HEARTH_TEMPERATURE_TARGET);
+    temperaturePanel.classList.toggle("is-heating", allHearthsReached && !allTargetsMet);
+    temperaturePanel.classList.toggle("is-hot", allTargetsMet);
     updateHearthTemperatureCards(connected);
   }
 
   function updateHoldProgress() {
     const duration = requiredHoldSeconds();
     const displayedSeconds = Math.min(duration, holdSeconds);
+    holdLabel.textContent = independentHearthTemperatures()
+      ? "HOLD EVERY HEARTH AT TARGET"
+      : `HOLD AT ${HEARTH_TEMPERATURE_TARGET}°C`;
     holdProgress.hidden = duration === 0;
+    holdTrack.setAttribute("aria-label", independentHearthTemperatures()
+      ? "Time every hearth is maintained at its required temperature"
+      : `Time held at ${HEARTH_TEMPERATURE_TARGET} degrees Celsius`);
     holdCount.textContent = `${displayedSeconds.toFixed(1)} / ${duration} SEC`;
     holdFill.style.width = `${duration ? (displayedSeconds / duration) * 100 : 0}%`;
     holdTrack.setAttribute("aria-valuemax", String(duration));
     holdTrack.setAttribute("aria-valuenow", displayedSeconds.toFixed(1));
-    holdTrack.setAttribute("aria-valuetext", `${displayedSeconds.toFixed(1)} of ${duration} seconds held at ${HEARTH_TEMPERATURE_TARGET} degrees Celsius`);
+    holdTrack.setAttribute("aria-valuetext", independentHearthTemperatures()
+      ? `${displayedSeconds.toFixed(1)} of ${duration} seconds with every hearth at its required temperature`
+      : `${displayedSeconds.toFixed(1)} of ${duration} seconds held at ${HEARTH_TEMPERATURE_TARGET} degrees Celsius`);
     holdProgress.classList.toggle("is-active", holdSeconds > 0);
   }
 
@@ -585,7 +620,7 @@
     } else if (completed.has(currentLevel)) {
       holdStartedAt = null;
       holdSeconds = duration;
-    } else if (!hearthReached || temperature < HEARTH_TEMPERATURE_TARGET) {
+    } else if (!hearthReached) {
       holdStartedAt = null;
       holdSeconds = 0;
     } else {
@@ -618,14 +653,13 @@
     if (!completed.has(currentLevel)) {
       const connected = connectedCells();
       const hearthsFed = connectedHearthCount(connected);
-      const allHearthsReached = hearthsFed === targetCells().length;
       const connectedGears = connected.size - sourceCells().length - hearthsFed;
       const destinationLabel = targetCells().length === 1 ? "hearth" : `${targetCells().length} hearths`;
       gameMessage.textContent = bladderActive
-        ? allHearthsReached
-          ? requiredHoldSeconds() && temperature >= HEARTH_TEMPERATURE_TARGET
-            ? `Target reached. Hold airflow steady for ${requiredHoldSeconds()} seconds.`
-            : `Bellows are heating the ${destinationLabel} to ${Math.round(temperature)}°C. Keep airflow steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+        ? hearthsFed === targetCells().length
+          ? requiredHoldSeconds() && everyHearthAtTarget()
+            ? `${independentHearthTemperatures() ? "Every hearth has met its target. Keep both pressure routes steady" : "Target reached. Hold airflow steady"} for ${requiredHoldSeconds()} seconds.`
+            : `Bellows are heating the ${destinationLabel} to ${Math.round(temperature)}°C. Keep airflow steady until ${requiredTemperatureSummary()}.`
           : hearthsFed > 0
             ? `Pressure reaches ${hearthsFed} of ${targetCells().length} hearths; align the branch to feed the others.`
           : connectedGears > 0
@@ -642,10 +676,10 @@
     holdSeconds = requiredHoldSeconds();
     holdStartedAt = null;
     gameScreen.classList.add("is-level-complete");
-    gameMessage.textContent = requiredHoldSeconds()
-      ? `SUCCESS! The hearth held at ${HEARTH_TEMPERATURE_TARGET}°C for ${requiredHoldSeconds()} seconds. Level complete.`
-      : LEVELS[currentLevel].completionMessage
-        || (currentLevel === LEVELS.length - 1
+    gameMessage.textContent = LEVELS[currentLevel].completionMessage
+      || (requiredHoldSeconds()
+        ? `SUCCESS! The hearth held at ${HEARTH_TEMPERATURE_TARGET}°C for ${requiredHoldSeconds()} seconds. Level complete.`
+        : currentLevel === LEVELS.length - 1
           ? "The forge is balanced. Every hearth burns again."
           : "The hearth catches. Pressure steadies.");
     gameMessage.className = "message is-success";
@@ -748,13 +782,15 @@
         hearthTemperatures = targetCells().map(() => temperature);
       }
       const holdDuration = requiredHoldSeconds();
-      refreshHoldProgress(allHearthsReached);
+      refreshHoldProgress(allHearthsReached && everyHearthAtTarget());
       updateStats();
       updateTemperature(hearthsFed, connected);
       updateStatus(hearthsFed);
       if (allHearthsReached && everyHearthAtTarget()) {
         if (holdDuration && !wasHolding) {
-          gameMessage.textContent = `Target reached. Maintain steady airflow for ${holdDuration} seconds.`;
+          gameMessage.textContent = independentHearthTemperatures()
+            ? `Every hearth is at target. Maintain both pressure routes for ${holdDuration} seconds.`
+            : `Target reached. Maintain steady airflow for ${holdDuration} seconds.`;
           gameMessage.className = "message is-interaction";
         }
         if (holdDuration ? holdSeconds >= holdDuration : true) completeLevel();
@@ -766,8 +802,10 @@
     currentLevel = index;
     bladderActive = completed.has(index);
     selectedGear = null;
-    temperature = completed.has(index) ? HEARTH_TEMPERATURE_TARGET : AMBIENT_TEMPERATURE;
-    hearthTemperatures = targetCells().map(() => temperature);
+    hearthTemperatures = targetCells().map((_, targetIndex) => (
+      completed.has(index) ? hearthTemperatureTarget(targetIndex) : AMBIENT_TEMPERATURE
+    ));
+    temperature = Math.min(...hearthTemperatures);
     holdSeconds = completed.has(index) ? requiredHoldSeconds() : 0;
     holdStartedAt = null;
     pieces = LEVELS[index].pieces.map((piece) => ({
@@ -783,6 +821,11 @@
     temperatureLabel.textContent = independentHearthTemperatures()
       ? "COOLEST HEARTH TEMP"
       : targetCells().length > 1 ? "LINKED HEARTH TEMPERATURE" : "HEARTH TEMPERATURE";
+    const lowestTarget = Math.min(...targetCells().map((_, targetIndex) => hearthTemperatureTarget(targetIndex)));
+    temperatureTarget.style.left = `${((lowestTarget - AMBIENT_TEMPERATURE) / (MAX_TEMPERATURE - AMBIENT_TEMPERATURE)) * 100}%`;
+    temperatureTargetLabel.textContent = independentHearthTemperatures()
+      ? "SEE INDIVIDUAL TARGETS"
+      : `${HEARTH_TEMPERATURE_TARGET}°C TO RESTORE`;
     const temperatureDescription = independentHearthTemperatures()
       ? "Coolest hearth temperature"
       : targetCells().length > 1 ? "Linked hearth temperature" : "Hearth temperature";
@@ -792,11 +835,14 @@
     objectiveCopy.textContent = LEVELS[index].objective
       || `Activate the air bladder, align the ports to feed the hearth, then keep airflow steady until it reaches ${HEARTH_TEMPERATURE_TARGET}°C.`;
     gameMessage.textContent = completed.has(index)
-      ? LEVELS[index].holdDurationSeconds
-        ? `SUCCESS! The hearth held at ${HEARTH_TEMPERATURE_TARGET}°C for ${LEVELS[index].holdDurationSeconds} seconds. Level complete.`
-        : LEVELS[index].completionMessage || "This hearth is restored."
+      ? LEVELS[index].completionMessage
+        || (LEVELS[index].holdDurationSeconds
+          ? `SUCCESS! The hearth held at ${HEARTH_TEMPERATURE_TARGET}°C for ${LEVELS[index].holdDurationSeconds} seconds. Level complete.`
+          : "This hearth is restored.")
       : LEVELS[index].holdDurationSeconds
-        ? `Activate the bladder, align both gears, and maintain ${HEARTH_TEMPERATURE_TARGET}°C for ${LEVELS[index].holdDurationSeconds} seconds.`
+        ? independentHearthTemperatures()
+          ? LEVELS[index].startMessage
+          : `Activate the bladder, align both gears, and maintain ${HEARTH_TEMPERATURE_TARGET}°C for ${LEVELS[index].holdDurationSeconds} seconds.`
         : LEVELS[index].startMessage
           || `Activate the air bladder, route pressure to the hearth, and keep it flowing until ${HEARTH_TEMPERATURE_TARGET}°C.`;
     gameMessage.className = "message";
@@ -834,9 +880,9 @@
       const allHearthsReached = hearthsFed === targetCells().length;
       const destinationLabel = targetCells().length === 1 ? "hearth" : `${targetCells().length} hearths`;
       gameMessage.textContent = allHearthsReached
-        ? requiredHoldSeconds() && temperature >= HEARTH_TEMPERATURE_TARGET
-          ? `Target reached: ${holdSeconds.toFixed(1)} of ${requiredHoldSeconds()} seconds held. Keep pressure steady.`
-          : `Airflow is reaching the ${destinationLabel} at ${Math.round(temperature)}°C. Keep pressure steady until ${HEARTH_TEMPERATURE_TARGET}°C.`
+        ? requiredHoldSeconds() && everyHearthAtTarget()
+          ? `${independentHearthTemperatures() ? "Every hearth has met its target" : "Target reached"}: ${holdSeconds.toFixed(1)} of ${requiredHoldSeconds()} seconds held. Keep pressure steady.`
+          : `Airflow is reaching the ${destinationLabel} at ${Math.round(temperature)}°C. Keep pressure steady until ${requiredTemperatureSummary()}.`
         : hearthsFed > 0
           ? `Pressure reaches ${hearthsFed} of ${targetCells().length} hearths; align the remaining branch.`
         : bladderActive
